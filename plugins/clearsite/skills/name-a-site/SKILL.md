@@ -17,6 +17,6 @@ rather than only remembering it yourself, is what lets clearsite check the site 
    - `unknown`: clearsite cannot say. Give the `reason`.
    Say `pending` and `unknown` as they are, never as "working".
 3. If the answer has `refused`, tell the owner why in the tool's words and ask for the address again.
-4. Offer only the `thingsToTry` the tool returned.
+4. Offer only the `thingsToTry` the tool returned; they are the only actions clearsite has.
 
 Done when the owner has heard the result state and its time, or the refusal.

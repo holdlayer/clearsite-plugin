@@ -1,6 +1,6 @@
 {
   "name": "clearsite",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Connects your agent to clearsite and tells it when to use clearsite.",
   "author": {
     "name": "HoldLayer Technologies"

@@ -9,7 +9,7 @@ Call clearsite's `is_site_working` tool. It checks the live page now, so its ans
 remember.
 
 1. Call `is_site_working`. If the owner named a site, pass it as `site`; otherwise pass nothing.
-2. If the answer has `question: "Which site?"`, the owner chooses. Show them the `sites` list, ask which one they
+2. If the answer has `question: "Which site?"`, the owner chooses. Show them the `sites` list, ask only which one they
    mean, and wait for their reply. Then call `is_site_working` again with that site.
 3. Relay the answer. Start from the tool's `text`, and keep the result's `state`, its time (`at`), and `since`.
    Each state means:
@@ -20,6 +20,6 @@ remember.
    Say `pending` and `unknown` as they are, never as "working".
 4. If the answer has `refused`, tell the owner why in the tool's words. If it says there is no saved site, offer to
    name one (the `name-a-site` skill).
-5. Offer only the `thingsToTry` the tool returned.
+5. Offer only the `thingsToTry` the tool returned; they are the only actions clearsite has.
 
 Done when the owner has heard one site's result state and its time, or has been asked which site.
