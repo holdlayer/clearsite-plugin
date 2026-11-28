@@ -3,12 +3,12 @@
   "owner": {
     "name": "HoldLayer Technologies"
   },
-  "description": "The clearsite plugin for Claude Code.",
+  "description": "The clearsite plugin for Claude.",
   "plugins": [
     {
       "name": "clearsite",
       "source": "./plugins/clearsite",
-      "description": "Connects your agent to clearsite."
+      "description": "Connects your agent to clearsite and tells it when to use clearsite."
     }
   ]
 }

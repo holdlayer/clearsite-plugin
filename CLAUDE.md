@@ -1,11 +1,11 @@
 # clearsite-plugin
 
-The Claude Code plugin marketplace for clearsite, the HoldLayer Technologies service for marketing sites and landing
+The Claude plugin marketplace for clearsite (claude.ai, the desktop and mobile apps, and Claude Code), the HoldLayer Technologies service for marketing sites and landing
 pages, built for AI-skilled non-coders. The plugin holds generic skills and the connector URL. It must never hold
 secrets, because owners install it from this repo.
 
 The product, decisions, and layout live in the private service repo, `paulschick/clearsite`: see
-`docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds only the connector URL; skills come later.
+`docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site` and `is-my-site-working`.
 
 Layout:
 
@@ -14,7 +14,7 @@ Layout:
 plugins/clearsite/
   .claude-plugin/plugin.json
   .mcp.json          # connector URL only, no secrets
-  skills/            # later: ask, change, ship, undo, follow a brief, site profile setup
+  skills/            # owner skills; later: ask, change, ship, undo, follow a brief, site profile setup
 ```
 
 ## Typable characters only
