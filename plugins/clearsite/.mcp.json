@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clearsite": {
+      "type": "http",
+      "url": "https://clearsite.paul-schick.com/mcp"
+    }
+  }
+}
