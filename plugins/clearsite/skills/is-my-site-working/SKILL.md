@@ -22,5 +22,8 @@ remember.
 4. If the answer has `refused`, tell the owner why in the tool's words. If it says there is no saved site, offer to
    name one (the `name-a-site` skill).
 5. Offer only the `thingsToTry` the tool returned; they are the only actions clearsite has.
+6. If the owner asks to remove a saved site, no tool does that. Tell them to open
+   https://clearsite.paul-schick.com/app, sign in, and use Remove beside the site under Saved sites. Removing deletes its
+   past check results.
 
 Done when the owner has heard one site's result state and its time, or has been asked which site.
