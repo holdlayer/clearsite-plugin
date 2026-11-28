@@ -17,7 +17,8 @@ remember.
    - `pending`: one check failed. That is not an outage yet; asking again checks once more.
    - `failed`: the site is down, since `since`.
    - `unknown`: clearsite cannot say. Give the `reason`.
-   Say `pending` and `unknown` as they are, never as "working".
+   Say `pending` and `unknown` as they are, never as "working". `since` starts over when checks are more than 15
+   minutes apart, so `since` equal to `at` means the current run starts now, not that the site is new to clearsite.
 4. If the answer has `refused`, tell the owner why in the tool's words. If it says there is no saved site, offer to
    name one (the `name-a-site` skill).
 5. Offer only the `thingsToTry` the tool returned; they are the only actions clearsite has.
