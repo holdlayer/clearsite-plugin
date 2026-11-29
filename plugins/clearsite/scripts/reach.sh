@@ -1,5 +1,4 @@
-# Sourced. A cloud session's proxy refuses hosts outside its allowlist, so a failed reach names the host and the
-# domain the owner allows.
+# Sourced. A cloud session's proxy refuses hosts outside its allowlist.
 
 url_host() {
   sed -E 's#^[a-z]+://##; s#[/:?].*$##' <<<"$1"

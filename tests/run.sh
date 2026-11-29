@@ -176,7 +176,6 @@ checks_cases() {
   last_is "RESULT: error"
 }
 
-# A throwaway checkout of an astro-static site; each case then changes one thing.
 checkout() {
   local dir="$work/co/$1" remote="$2"
   rm -rf "$dir"
@@ -213,12 +212,6 @@ requirements_cases() {
   has "reachable: 127.0.0.1"
   contains "cannot reach host: 2e94c731-site-c.owner.workers.dev (Failed to connect to 127.0.0.1 port 9"
   has "domain to allow: *.owner.workers.dev"
-  last_is "RESULT: ready"
-
-  checkout proxy http://local_proxy@127.0.0.1:1234/git/o/s
-  run "cloud git proxy remote" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
-  has "github pull requests: yes (o/s, default branch main)"
-  has "live site: not given, so not checked"
   last_is "RESULT: ready"
 
   checkout gitlab https://gitlab.com/o/s.git

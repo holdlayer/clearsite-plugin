@@ -2,10 +2,11 @@
 # reliable there.
 #
 # load_profile "$@" sets repo, api, base, worker, ci_checks[], protected[], and args[] (what is left after the flags).
-# The script that sources this file sets $here to its own folder.
 # Values come from clearsite.json on the repo's default branch, never the pull request's branch, so a pull request
 # cannot change its own gates. Flags replace them: --repo <owner/name>, --worker <name>, --check <name> (repeatable),
 # --protected <path> (repeatable).
+
+profile_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # fd 3 is the script's own stdout, so a failure inside $(...) still reaches the reader.
 exec 3>&1
@@ -123,5 +124,5 @@ preview_lines() {
   id="$(gh_api --paginate "$api/issues/$1/comments?per_page=100" \
     --jq '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .id' | tail -1)"
   [[ -n "$id" ]] && body="$(gh_api "$api/issues/comments/$id" --jq .body)"
-  awk -v sha="$2" -v worker="$worker" -f "$here/preview.awk" <<<"$body"
+  awk -v sha="$2" -v worker="$worker" -f "$profile_dir/preview.awk" <<<"$body"
 }

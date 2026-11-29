@@ -30,7 +30,6 @@ done
 
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "This folder is not a git checkout."
 cd "$top"
-# A set-up checkout names its app folder in its own profile.
 [[ -n "$root" ]] || root="$(jq -r '.root // empty' clearsite.json 2>/dev/null || true)"
 [[ -n "$root" ]] || root=.
 
@@ -47,7 +46,6 @@ if ((${#own[@]})); then
   echo "repo skills: ${own[*]}"
   stop repo-skills
 fi
-# A skill under another name may still cover a workflow; its description says.
 echo "repo skills: none${other[0]+ (other skills: ${other[*]})}"
 
 unsupported() {
@@ -78,7 +76,7 @@ else
   config="$(sed -E 's#/\*.*\*/##g; s#(^|[[:space:]])//.*$##' "$wrangler")"
   grep -Eq '"assets"[[:space:]]*:' <<<"$config" || unsupported "${wrangler#./} has no assets"
   grep -Eq '"main"[[:space:]]*:' <<<"$config" && unsupported "${wrangler#./} runs a Worker script (main)"
-  # jq reads JSON and comment-free JSONC; a trailing comma sends it to the line match.
+  # A trailing comma breaks jq, so fall back to a line match.
   wrangler_name="$(jq -r '.name // empty' <<<"$config" 2>/dev/null)" \
     || wrangler_name="$(sed -nE 's/^[[:space:]]*"name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' <<<"$config" | head -1)"
 fi
@@ -88,8 +86,7 @@ if [[ " ${rest[*]+"${rest[*]}"} " != *" --repo "* ]]; then
   remote="$(git remote get-url origin 2>/dev/null)" || { echo "github pull requests: no (no origin remote)"; stop not-github; }
   remote_host="$(sed -E 's#^[a-z+]+://##; s#^[^@/]*@##; s#[:/].*$##' <<<"$remote")"
   case "$remote_host" in
-    # A cloud session's origin is a local git proxy in front of GitHub; load_profile then proves the repo is there.
-    github.com|www.github.com|127.0.0.1|localhost) ;;
+    github.com|www.github.com) ;;
     "") echo "github pull requests: no (origin is a local folder, not github.com)"; stop not-github ;;
     *) echo "github pull requests: no (origin is on $remote_host, not github.com)"; stop not-github ;;
   esac
