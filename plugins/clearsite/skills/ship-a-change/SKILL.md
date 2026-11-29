@@ -218,9 +218,12 @@ each other `/` as `-`. If the preview files for H are missing (for "Already merg
 preview link (the `preview link:` line of `checks.sh pr <number>`), as in gate 5.
 
 The preview of H and the live site both show the change, so no difference is the change itself: every difference
-is something else and must be named. To explain it, list what reached `<base>` after M:
-`gh api "repos/<owner>/<repo>/compare/<M>...<base>" --jq '.commits[] | .commit.message | split("\n")[0]'`. A later
-change can show on the live site. Name each difference in plain words: what the live page says, what the preview
+is something else and must be named. To explain it, list the changes on `<base>` that H's preview did not have,
+from before the merge and after it:
+`gh api "repos/<owner>/<repo>/compare/<H>...<M>~1" --jq '.commits[] | .commit.message | split("\n")[0]'` and
+`gh api "repos/<owner>/<repo>/compare/<M>...<base>" --jq '.commits[] | .commit.message | split("\n")[0]'`.
+A change that reached the base branch while this one waited, or after it, shows on the live site but not in the
+preview. Name each difference in plain words: what the live page says, what the preview
 said, and the likely reason (a later change by its title, or that you do not know). Never call a difference matched.
 
 The rule to stop on `RESULT: error` does not apply here: the deploy passed, so the change is live. On
