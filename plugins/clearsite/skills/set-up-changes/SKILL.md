@@ -1,0 +1,162 @@
+---
+name: set-up-changes
+description: Sets up the owner's site repo for changes through clearsite - checks what the repo has, proposes a site profile, and opens one pull request that adds it. Use when the owner says "set up my site for changes" or "set up my repo", or asks for a first change in a repo whose default branch has no clearsite.json. Use only when the repo has no skill of its own for this.
+---
+
+# Set up a site for changes
+
+Setup checks the site's repo, proposes a site profile (`clearsite.json`), and opens one pull request that adds only
+that file. Make-change, ship, and undo read the profile later. Speak to the owner in plain words: what works, what is
+missing, and what they need to do. The owner never reads the profile file, so state each field as a fact about their
+site.
+
+Run in the site's checkout, from the repo root. The scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts/`. Run each with
+`bash` in the foreground with a 10-minute timeout. Every script ends with `RESULT: <word>`. Relay the lines above it in
+plain words. Every GitHub call is REST through `gh api`, because cloud sessions block GraphQL. The profile's shape and
+each field's meaning are in `${CLAUDE_PLUGIN_ROOT}/site-profile.md`. Read it before step 2.
+
+## 1. Check the repo
+
+Find the live site address, if the repo names it: a `routes` entry in the wrangler config, or the README. Then run:
+
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/requirements.sh" --site <live site>`
+
+Leave out `--site` when no address is known. Add `--root <folder>` when `package.json` is in a subfolder.
+
+The script stops at the first of these, and so do you:
+
+- `RESULT: repo-skills`: the repo has its own workflow for changes. Say so, name it in plain words, and follow the
+  repo's own skill for any change. Open nothing.
+- `RESULT: unsupported`: say how the site is built, from the `stack:` line, and that clearsite supports Astro sites
+  served as static files by Cloudflare Workers today. Next.js and plain HTML sites are not supported yet. Open
+  nothing.
+- `RESULT: not-github`: say that every change is a GitHub pull request, so setup needs the site's repo on GitHub.
+  Open nothing. When the origin host is an SSH alias for GitHub (`git remote -v` shows a host such as
+  `github-work`), run the script again with `--repo <owner>/<name>` instead.
+- `RESULT: error`: relay the line before it and stop.
+
+When the `repo skills:` line lists other skills, read each one's description. If one makes changes, ships, or undoes
+changes on this site, treat it as `RESULT: repo-skills`.
+
+On `RESULT: ready` or `RESULT: missing`, tell the owner what each line means:
+
+| Line | Say |
+|---|---|
+| `automated check` | Every change gets an automatic check before it can go live. |
+| `preview per change` | Every change gets its own preview link. `not shown yet`: the setup pull request's own preview will show it. |
+| `deploy after merge` | Shipping a change puts it live. `not shown yet`: the latest version is still building. |
+| `squash merge` | GitHub lets a change land as one step. `not checked`: say this session could not read the setting. It is not missing. |
+
+A `no` on any line is missing. A `cannot reach host:` line is not missing: this session's network blocks that host.
+Give the owner the `domain to allow:` line exactly and where to add it:
+
+- Web: Settings > Code > Cloud environments > the environment > Access, then add the domain to the allowed list
+  (Limited access, custom).
+- Phone (Claude app): on the environment, the three dots > Edit environment > Allowed domains.
+
+If Claude Code offers to allow the domain itself, the owner can say yes there. The domains apply to new sessions.
+
+Two lines change what comes next. The first wins when both appear:
+
+- `profile: clearsite.json is on <base>`: the site is already set up. Report the requirements, give the note under
+  "When something is missing" for any `no`, and open nothing. A change to the profile is a change to a protected
+  file, so it needs Paul.
+- `setup pull request: #<n> is open`: a setup pull request already exists. Read its profile with
+  `gh api "repos/<owner>/<repo>/contents/clearsite.json?ref=<its branch>" -H 'Accept: application/vnd.github.raw'`,
+  then skip to step 4 with that number and that profile's `worker` and `ciChecks`.
+
+Done when the owner has heard every requirement line in plain words, or why setup stopped.
+
+## 2. Propose the profile
+
+Propose each field from the repo, as `site-profile.md` describes it:
+
+- `stack`: `astro-static`.
+- `site`: the live site address. Ask the owner when the repo does not name it.
+- `base`: the default branch from the `github pull requests:` line. Say it is the branch the live site is built from.
+- `root`: the folder that holds `package.json`, `.` for the repo root.
+- `commands`: the CI job's `run` steps for the check, in order, such as `npm ci`, `npm run check`, `npm test`,
+  `npm run build`. Say they are the checks run on each change before it is pushed.
+- `ciChecks`: the names on the `ci checks on pull request` line. With no pull request yet, the CI jobs that run on
+  `pull_request`, by their `name:` when they have one.
+- `worker`: the `worker:` line.
+- `pages`: `/` plus up to two pages the owner names. Offer the main pages in `src/pages/`.
+- `notes`: the file that already holds the owner's preferences and business rules, else `docs/business.md`. Say it is
+  created the first time the owner states a rule.
+- `protected`: always `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, and `clearsite.json`, because they steer the
+  checks and the agent. Then each of these that is present: the package manifest and lockfiles, Node version files
+  (`.nvmrc`, `.node-version`, `.tool-versions`), the Astro, TypeScript, and test configs, the wrangler config,
+  `public/_headers`, `public/_redirects`, and `scripts/`. Paths are relative to the repo root. Say these are the
+  site's setup and build files, which only Paul changes.
+
+Ask the owner to confirm or correct the list. Wait for their answer. If they give a live site address that step 1 did
+not check, run `requirements.sh` again with `--site` and relay any new `cannot reach host:` line.
+
+Done when the owner has confirmed every field.
+
+## 3. Open the setup pull request
+
+1. `git fetch origin <base>`, then `git switch -c clearsite/setup origin/<base>`. If the session already started you
+   on a fresh branch of its own, use that branch.
+2. Write `clearsite.json` at the repo root with the confirmed fields, two-space indented. Check that `jq . clearsite.json`
+   parses it and `git status --short` lists only `?? clearsite.json`.
+3. `git add clearsite.json`, then commit with the message `Add the clearsite site profile`, then `git push -u origin HEAD`. Use this message and
+   the pull request title and body below exactly as written, with no lines added.
+4. Open the pull request over REST:
+   `gh api repos/<owner>/<repo>/pulls -f title="Add the clearsite site profile" -f head=<branch> -f base=<base> -f body="Adds clearsite.json, the site profile clearsite's change, ship, and undo skills read. Changes nothing else."`
+5. Check `gh api repos/<owner>/<repo>/pulls/<number>/files --jq '.[].filename'` prints only `clearsite.json`.
+
+Done when the pull request is open and adds only `clearsite.json`.
+
+## 4. Wait for its checks
+
+The profile is not on `<base>` yet, so pass its values as flags:
+
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" pr <number> --wait --worker <worker> --check "<name>"`
+
+Give `--check "<name>"` once for each `ciChecks` name, in quotes.
+
+- `RESULT: green`: the automated check and the preview build both passed on this change. The `preview link:` line is
+  its preview. Use that line, never a link built from the branch name.
+- `RESULT: red`, a CI check failed: this pull request changes no site file, so the check fails on the base branch too,
+  or the check's name is wrong. Relay the failing check and treat it as missing.
+- `RESULT: red`, only the Workers Builds check failed: push one empty commit (`git commit --allow-empty -m "Retry the
+  preview build"`, then `git push`) and wait again. If it fails again, treat the preview as missing.
+- `RESULT: timed-out`: look at the check lines. A check that says `missing -` never started: for a CI check, its name
+  is wrong, so read the real names with
+  `gh api "repos/<owner>/<repo>/commits/<head commit>/check-runs" --jq '.check_runs[].name'`, correct `ciChecks` with
+  the owner, push the corrected profile, and wait again. For `Workers Builds:`, the site builds no preview of other
+  branches, so treat the preview as missing. Otherwise run the same command once more, and if it times out again, say
+  the build is slow and offer to check later.
+- `RESULT: closed`: the pull request was closed. Say so, and offer to open a new one from step 3.
+- `RESULT: merged`: setup is finished.
+- `RESULT: error`: relay the line before it and stop.
+
+When step 1 printed no preview link, run `requirements.sh` again now: it finds this pull request's preview and
+checks that this session can reach it. Relay any new `cannot reach host:` line as step 1 says.
+
+Done when the script printed `green`, or you have said which check failed or is slow.
+
+## 5. Save the site in clearsite
+
+When clearsite's `name_site` tool is available, call it with `address` set to the profile's `site`. Relay its answer
+as step 2 of the `name-a-site` skill says: name the `state` word (`confirmed`, `pending`, `failed`, or `unknown`) and
+its time (`at`). Skip this step when the tool is not available.
+
+## 6. Report
+
+Send the owner:
+
+- each requirement in plain words, as step 1 says
+- the pull request link and the preview link
+- "Setup is finished once this pull request is shipped."
+
+## When something is missing
+
+Say what still works: a change is still a pull request with local checks, with a preview only if the site has one.
+Say that ship and undo will refuse until it is fixed. Then say: "This part needs Paul, who looks after the site's
+setup. clearsite can't send him a request yet." Give a short note the owner can copy to him: what they asked for,
+what is missing (the requirement, or the file that must change), and the pull request link. An unreachable host needs
+no note, because the owner allows the domain.
+
+When the repo has no profile yet, still open the setup pull request once the owner confirms it.

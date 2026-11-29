@@ -18,7 +18,9 @@ base_url="$1"
 out="$2"
 shift 2
 base_url="${base_url%/}"
-host="$(sed -E 's#^[a-z]+://##; s#[/:?].*$##' <<<"$base_url")"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$here/reach.sh"
+host="$(url_host "$base_url")"
 
 if command -v agent-browser >/dev/null 2>&1; then
   ab_cmd=(agent-browser)
@@ -26,16 +28,19 @@ else
   ab_cmd=(npx -y agent-browser@0.43.0)
 fi
 
-# A cloud session's proxy refuses hosts outside its allowlist. Say which host, so the owner can allow it.
 unreachable() {
   echo "cannot reach host: $host ($1)"
+  echo "domain to allow: $(allow_domain "$host")"
   echo "RESULT: unreachable"
   done_result=yes
   exit 1
 }
 
-reach="$(curl -sS -o /dev/null --max-time 30 "$base_url/" 2>&1)" \
-  || unreachable "$(tail -1 <<<"$reach" | sed 's/^curl: ([0-9]*) //')"
+if ! reach "$base_url/"; then
+  echo "RESULT: unreachable"
+  done_result=yes
+  exit 1
+fi
 
 shoot() {
   local url="$1" dir="$2" name="$3" width="$4" height="$5"

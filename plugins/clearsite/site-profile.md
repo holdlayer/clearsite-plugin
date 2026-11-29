@@ -57,14 +57,21 @@ Example, for the pilot site (its workers.dev subdomain replaced with `example`):
 
 Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/<name>"`.
 
+- `requirements.sh [--site <url>] [--root <dir>]`: run in the checkout. One line per thing setup needs: the repo's
+  own skills, the stack, GitHub, the profile, an open setup pull request, the automated check, a preview per change,
+  deploy after merge, squash merge, and each host. `ready`, `missing`, `repo-skills`, `unsupported`, `not-github`,
+  or `error`.
 - `checks.sh pr <number> [--wait]`: CI, the preview build, and the preview link for the pull request's head commit.
   `green`, `pending`, `red`, `merged`, `closed`, `timed-out`, or `error`.
 - `checks.sh deploy <sha> [--wait]`: the production build of a commit. `deployed`, `failed`, `pending`,
   `timed-out`, or `error`.
 - `protected.sh <number>`: the changed files and the protected ones among them. `clear`, `protected`, or `error`.
 - `screenshots.sh <base-url> <out-dir> <page>...`: phone and desktop screenshots and text per page. `saved`,
-  `unreachable` (the line before names the host and the reason, such as `CONNECT tunnel failed, response 403`), or
-  `error`.
+  `unreachable`, or `error`.
+
+A host the session cannot reach prints `cannot reach host: <host> (<reason>)`, such as `CONNECT tunnel failed,
+response 403`, then `domain to allow: <domain>`. For a workers.dev host the domain is `*.<account>.workers.dev`,
+because every preview gets a new host.
 
 `--wait` polls for up to 9 minutes, so one run fits in a 10-minute foreground command. Every GitHub call is REST
 through `gh api`.

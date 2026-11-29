@@ -25,15 +25,6 @@ target="${2:-}"
 [[ -n "$worker" ]] || missing "worker" "--worker"
 build_check="Workers Builds: $worker"
 
-check_run() {
-  local name
-  name="$(jq -Rn --arg n "$2" '$n')"
-  gh_api --paginate "$api/commits/$1/check-runs?per_page=100" \
-    --jq ".check_runs[] | select(.name == $name) | {id, status, conclusion}" \
-    | jq -rs 'sort_by(.id) | last
-      | if . == null then "missing -" else "\(.status) \(.conclusion // "-")" end'
-}
-
 pr_once() {
   local json state merged pr_base head
   json="$(gh_api "$api/pulls/$1")"
@@ -56,12 +47,8 @@ pr_once() {
     esac
   done
 
-  # The bot keeps one comment per pull request and edits it on every push.
-  local id body="" preview
-  id="$(gh_api --paginate "$api/issues/$1/comments?per_page=100" \
-    --jq '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .id' | tail -1)"
-  [[ -n "$id" ]] && body="$(gh_api "$api/issues/comments/$id" --jq .body)"
-  preview="$(awk -v sha="$head" -v worker="$worker" -f "$here/preview.awk" <<<"$body")"
+  local preview
+  preview="$(set -e; preview_lines "$1" "$head")"
   echo "$preview"
 
   if [[ "$merged" == true ]]; then RESULT=merged

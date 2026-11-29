@@ -1,0 +1,9 @@
+{
+  "stack": "astro-static",
+  "site": "https://www.example.com",
+  "base": "main",
+  "worker": "site-c",
+  "ciChecks": [
+    "check"
+  ]
+}

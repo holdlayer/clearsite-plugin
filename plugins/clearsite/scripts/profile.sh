@@ -2,6 +2,7 @@
 # reliable there.
 #
 # load_profile "$@" sets repo, api, base, worker, ci_checks[], protected[], and args[] (what is left after the flags).
+# The script that sources this file sets $here to its own folder.
 # Values come from clearsite.json on the repo's default branch, never the pull request's branch, so a pull request
 # cannot change its own gates. Flags replace them: --repo <owner/name>, --worker <name>, --check <name> (repeatable),
 # --protected <path> (repeatable).
@@ -103,4 +104,24 @@ missing() {
     fail "clearsite.json on $base has no $1, and no $2 was given."
   fi
   fail "There is no clearsite.json on $base, and no $2 was given."
+}
+
+# Prints "<status> <conclusion>" of the newest run named $2 on commit $1, or "missing -".
+check_run() {
+  local name
+  name="$(jq -Rn --arg n "$2" '$n')"
+  gh_api --paginate "$api/commits/$1/check-runs?per_page=100" \
+    --jq ".check_runs[] | select(.name == $name) | {id, status, conclusion}" \
+    | jq -rs 'sort_by(.id) | last
+      | if . == null then "missing -" else "\(.status) \(.conclusion // "-")" end'
+}
+
+# Prints the preview.awk lines for pull request $1 at head commit $2.
+preview_lines() {
+  # The bot keeps one comment per pull request and edits it on every push.
+  local id body=""
+  id="$(gh_api --paginate "$api/issues/$1/comments?per_page=100" \
+    --jq '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .id' | tail -1)"
+  [[ -n "$id" ]] && body="$(gh_api "$api/issues/comments/$id" --jq .body)"
+  awk -v sha="$2" -v worker="$worker" -f "$here/preview.awk" <<<"$body"
 }

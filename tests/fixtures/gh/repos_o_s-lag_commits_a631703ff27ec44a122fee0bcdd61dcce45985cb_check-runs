@@ -1,0 +1,50 @@
+{
+  "total_count": 5,
+  "check_runs": [
+    {
+      "id": 100,
+      "name": "check",
+      "status": "completed",
+      "conclusion": "failure",
+      "app": {
+        "slug": "github-actions"
+      }
+    },
+    {
+      "id": 101,
+      "name": "check",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      }
+    },
+    {
+      "id": 102,
+      "name": "check-links",
+      "status": "completed",
+      "conclusion": "failure",
+      "app": {
+        "slug": "github-actions"
+      }
+    },
+    {
+      "id": 103,
+      "name": "Workers Builds: site-c",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "cloudflare-workers-and-pages"
+      }
+    },
+    {
+      "id": 104,
+      "name": "deploy",
+      "status": "completed",
+      "conclusion": "skipped",
+      "app": {
+        "slug": "github-actions"
+      }
+    }
+  ]
+}

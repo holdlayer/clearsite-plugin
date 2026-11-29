@@ -1,0 +1,10 @@
+[
+  {
+    "filename": "src/pages/index.astro",
+    "status": "modified"
+  },
+  {
+    "filename": "clearsite.json",
+    "status": "modified"
+  }
+]

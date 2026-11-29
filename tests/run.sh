@@ -167,8 +167,148 @@ checks_cases() {
   has "check check: queued -"
   last_is "RESULT: pending"
 
+  run "preview comment read fails" "$shell" "$scripts/checks.sh" pr 16 --repo o/r
+  has "GitHub call failed: repos/o/r/issues/16/comments?per_page=100: gh: Server Error (HTTP 500)"
+  last_is "RESULT: error"
+
   run "GitHub error is named" "$shell" "$scripts/checks.sh" pr 99 --repo o/r
   has "GitHub call failed: repos/o/r/pulls/99: gh: Not Found (HTTP 404)"
+  last_is "RESULT: error"
+}
+
+# A throwaway checkout of an astro-static site; each case then changes one thing.
+checkout() {
+  local dir="$work/co/$1" remote="$2"
+  rm -rf "$dir"
+  mkdir -p "$dir/.github/workflows" "$dir/.claude/skills/brand"
+  git init -q "$dir"
+  git -C "$dir" remote add origin "$remote"
+  echo '{"dependencies": {"astro": "^7.4.10"}}' > "$dir/package.json"
+  printf '%s\n' '// No adapter: static output.' "export default defineConfig({ site: 'https://example.com' }); // no adapter: static" > "$dir/astro.config.mjs"
+  printf '%s\n' '{' '  // Workers Builds deploys main and builds a preview of every other branch.' '  // "main": "src/worker.ts",' '  /* "main": "src/old.ts" */' '  "env": { "staging": { "name": "site-c-staging" } },' '  "name": "site-c",' \
+    '  "assets": { "directory": "dist" }' '}' > "$dir/wrangler.jsonc"
+  printf '%s\n' 'on:' '  pull_request:' '  push:' '    branches: [main]' > "$dir/.github/workflows/ci.yml"
+  echo '# brand' > "$dir/.claude/skills/brand/SKILL.md"
+  co="$dir"
+}
+
+requirements_cases() {
+  local req="$scripts/requirements.sh"
+  local offline=(env https_proxy=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9)
+
+  checkout ok https://github.com/o/s.git
+  run "every requirement met" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3" --site "$4"' - "$co" "$shell" "$req" "$site"
+  has "repo skills: none (other skills: .claude/skills/brand/SKILL.md)"
+  has "stack: astro-static (wrangler.jsonc)"
+  has "github pull requests: yes (o/s, default branch main)"
+  has "profile: none on main"
+  has "worker: site-c"
+  has "setup pull request: #2 is open"
+  has "automated check: yes (.github/workflows/ci.yml runs on pull_request)"
+  has "preview per change: yes (pull request #1)"
+  has "ci checks on pull request #1: check, check-links"
+  has "preview link: https://2e94c731-site-c.owner.workers.dev"
+  has "deploy after merge: yes (main ccccccc: Workers Builds: site-c succeeded)"
+  has "squash merge: yes"
+  has "reachable: 127.0.0.1"
+  contains "cannot reach host: 2e94c731-site-c.owner.workers.dev (Failed to connect to 127.0.0.1 port 9"
+  has "domain to allow: *.owner.workers.dev"
+  last_is "RESULT: ready"
+
+  checkout proxy http://local_proxy@127.0.0.1:1234/git/o/s
+  run "cloud git proxy remote" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "github pull requests: yes (o/s, default branch main)"
+  has "live site: not given, so not checked"
+  last_is "RESULT: ready"
+
+  checkout gitlab https://gitlab.com/o/s.git
+  run "origin not on GitHub" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "github pull requests: no (origin is on gitlab.com, not github.com)"
+  lacks "https://gitlab.com/o/s.git"
+  last_is "RESULT: not-github"
+  if [[ ! -s "$GH_LOG" ]]; then pass; else fail "called GitHub"; fi
+
+  checkout ship https://github.com/o/s.git
+  mkdir -p "$co/.claude/skills/ship" && echo '# ship' > "$co/.claude/skills/ship/SKILL.md"
+  mkdir -p "$co/src"
+  run "repo has its own ship skill" "$shell" -c 'cd "$1/src" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "repo skills: .claude/skills/ship/SKILL.md"
+  last_is "RESULT: repo-skills"
+  if [[ ! -s "$GH_LOG" ]]; then pass; else fail "called GitHub"; fi
+
+  local c
+  for c in "no astro|{\"dependencies\": {\"vite\": \"^6\"}}|package.json|stack: not supported (no astro in package.json)" \
+    "Next.js|{\"dependencies\": {\"next\": \"^16\", \"astro\": \"^7\"}}|package.json|stack: not supported (Next.js)" \
+    "server adapter|export default defineConfig({ adapter: cloudflare() });|astro.config.mjs|stack: not supported (astro.config.mjs renders pages on a server)" \
+    "server output|export default defineConfig({ output: 'server' });|astro.config.mjs|stack: not supported (astro.config.mjs renders pages on a server)" \
+    "Worker script|{ \"name\": \"site-c\", \"main\": \"src/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
+    "no assets|{ \"name\": \"site-c\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)"; do
+    IFS='|' read -r label content file line <<<"$c"
+    checkout stack https://github.com/o/s.git
+    printf '%s\n' "$content" > "$co/$file"
+    run "unsupported stack: $label" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+    has "$line"
+    last_is "RESULT: unsupported"
+  done
+
+  checkout html https://github.com/o/s.git
+  rm "$co/package.json"
+  run "unsupported stack: plain HTML" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "stack: not supported (no package.json in ., so not an Astro site)"
+  last_is "RESULT: unsupported"
+
+  checkout fail https://github.com/o/s-fail.git
+  run "preview build failed" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "preview per change: no (pull request #1: Workers Builds: site-c failure)"
+  last_is "RESULT: missing"
+
+  checkout lag https://github.com/o/s-lag.git
+  run "preview built, comment not updated yet; bare site address" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3" --site www.example.org' - "$co" "$shell" "$req"
+  has "preview per change: not shown yet (pull request #1 built, but its preview comment has no link for it yet)"
+  contains "cannot reach host: www.example.org (Failed to connect to 127.0.0.1 port 9"
+  last_is "RESULT: ready"
+
+  checkout json https://github.com/o/s.git
+  rm "$co/wrangler.jsonc"
+  echo '{"name":"site-c","assets":{"directory":"dist"}}' > "$co/wrangler.json"
+  run "one-line wrangler.json" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "worker: site-c"
+  last_is "RESULT: ready"
+
+  checkout sub https://github.com/o/s-off.git
+  mkdir -p "$co/site"
+  mv "$co/package.json" "$co/astro.config.mjs" "$co/site/"
+  rm "$co/wrangler.jsonc"
+  printf '%s\n' '# Workers Builds deploys main' "name = 'site-c' # main = 'x'" '[assets]' 'directory = "dist"' > "$co/site/wrangler.toml"
+  echo '{"root": "site"}' > "$co/clearsite.json"
+  run "app in a subfolder named by the checkout's profile, squash merge off, no pull requests yet" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "worker: site-c"
+  has "stack: astro-static (site/wrangler.toml)"
+  has "setup pull request: none open"
+  has "preview per change: not shown yet (no pull requests yet; the setup pull request's own build shows it)"
+  has "deploy after merge: not shown yet (main bbbbbbb is still building)"
+  has "squash merge: no (turned off in the repo's settings)"
+  last_is "RESULT: missing"
+
+  checkout null git@github.com:o/s-null.git
+  run "squash setting unreadable is not missing" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "squash merge: not checked (this session cannot read the setting)"
+  last_is "RESULT: ready"
+
+  checkout bad git@github.com:o/s-bad.git
+  printf '%s\n' 'on:' '  pull_request_target:' '# on: pull_request' > "$co/.github/workflows/ci.yml"
+  run "profile on main, no preview, failed deploy" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "profile: clearsite.json is on main"
+  has "automated check: no (no workflow in .github/workflows runs on pull_request)"
+  has "preview per change: no (none of the last 1 pull requests has a Workers Builds: site-c run)"
+  has "deploy after merge: no (main fffffff: Workers Builds: site-c failure)"
+  contains "cannot reach host: www.example.com ("
+  has "domain to allow: www.example.com"
+  last_is "RESULT: missing"
+
+  checkout err https://github.com/o/missing.git
+  run "GitHub error" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "GitHub call failed: repos/o/missing: gh: Not Found (HTTP 404)"
   last_is "RESULT: error"
 }
 
@@ -190,6 +330,7 @@ screenshot_cases() {
 
   run "host cannot be reached" "$shell" "$scripts/screenshots.sh" http://127.0.0.1:9 "$shots" /
   contains "cannot reach host: 127.0.0.1 (Failed to connect to 127.0.0.1 port 9"
+  has "domain to allow: 127.0.0.1"
   last_is "RESULT: unreachable"
 }
 
@@ -231,6 +372,7 @@ for shell in "${shells[@]}"; do
   checks_cases
   shots="$work/out/$(basename "$shell")"
   screenshot_cases
+  requirements_cases
 done
 static_cases
 
