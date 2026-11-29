@@ -17,5 +17,11 @@ echo "$endpoint" >> "${GH_LOG:-/dev/null}"
 key="$(sed -E 's/[?&]per_page=100//; s#[/?=&]#_#g' <<<"$endpoint")"
 file="$GH_FIXTURES/$key"
 [[ -f "$file.error" ]] && { cat "$file.error" >&2; exit 1; }
+# A .flaky fixture fails the first call in a test and answers after that.
+if [[ -f "$file.flaky" ]] && ! grep -Fxq "flaky $key" "${GH_LOG:-/dev/null}"; then
+  echo "flaky $key" >> "${GH_LOG:-/dev/null}"
+  cat "$file.flaky" >&2
+  exit 1
+fi
 [[ -f "$file" ]] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
 if [[ -n "$filter" ]]; then jq -r "$filter" "$file"; else cat "$file"; fi

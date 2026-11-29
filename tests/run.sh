@@ -6,7 +6,7 @@ tests="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(dirname "$tests")"
 scripts="$repo_root/plugins/clearsite/scripts"
 comments="$tests/fixtures/comments"
-export PATH="$tests/bin:$PATH" GH_FIXTURES="$tests/fixtures/gh"
+export PATH="$tests/bin:$PATH" GH_FIXTURES="$tests/fixtures/gh" CLEARSITE_RETRY_DELAY=0
 GH_LOG="$(mktemp)"
 export GH_LOG
 trap 'rm -f "$GH_LOG"' EXIT
@@ -145,6 +145,9 @@ checks_cases() {
   last_is "RESULT: merged"
 
   run "deploy" "$shell" "$scripts/checks.sh" deploy cccccccccccccccccccccccccccccccccccccccc --repo o/r
+  last_is "RESULT: deployed"
+
+  run "one bad GitHub reply is retried" "$shell" "$scripts/checks.sh" deploy 1111111111111111111111111111111111111111 --repo o/r
   last_is "RESULT: deployed"
 
   run "profile base is not the default branch" "$shell" "$scripts/checks.sh" pr 10 --repo o/bad-base

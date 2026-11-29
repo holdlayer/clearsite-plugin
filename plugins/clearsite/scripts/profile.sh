@@ -22,12 +22,18 @@ gh_failed() {
   fail "GitHub call failed: $1: $(grep -v '^ *-\|^hint:' "$gh_err" | tail -1)"
 }
 
+# Every call is a read, so one retry is safe. GitHub sometimes sends an empty or cut-off reply for a commit
+# made seconds ago; an HTTP 4xx answer is not retried.
 gh_api() {
-  local out a endpoint=""
-  if out="$(gh api "$@" 2>"$gh_err")"; then
-    printf '%s\n' "$out"
-    return 0
-  fi
+  local out a endpoint="" try
+  for try in 1 2; do
+    if out="$(gh api "$@" 2>"$gh_err")"; then
+      printf '%s\n' "$out"
+      return 0
+    fi
+    grep -q 'HTTP 4[0-9][0-9]' "$gh_err" && break
+    ((try == 2)) || sleep "${CLEARSITE_RETRY_DELAY:-3}"
+  done
   for a in "$@"; do [[ "$a" == repos/* ]] && endpoint="$a"; done
   gh_failed "${endpoint:-gh api $*}"
 }
