@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Reads the state of a pull request or a deploy from GitHub's REST API.
-#
 #   checks.sh pr <number> [--wait] [flags]   CI, the preview build, and the preview link for the head commit
 #   checks.sh deploy <sha> [--wait] [flags]  the Workers Builds deploy of a commit on the base branch
 #
@@ -27,7 +25,6 @@ target="${2:-}"
 [[ -n "$worker" ]] || missing "worker" "--worker"
 build_check="Workers Builds: $worker"
 
-# Prints "<status> <conclusion>" for the newest check run (highest id; a queued re-run has no started_at) named exactly $2 on commit $1, or "missing -".
 check_run() {
   local name
   name="$(jq -Rn --arg n "$2" '$n')"

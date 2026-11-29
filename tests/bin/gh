@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Stands in for gh in tests. "gh api <endpoint>" prints $GH_FIXTURES/<key>, where <key> is the endpoint without
-# per_page and with / ? = & as _. A missing file answers like GitHub's 404, and <key>.error holds another error
-# to answer with. Every endpoint is logged to $GH_LOG.
 set -euo pipefail
 
 [[ "${1:-}" == api ]] || { echo "stub gh: only 'gh api' is supported, got: $*" >&2; exit 2; }

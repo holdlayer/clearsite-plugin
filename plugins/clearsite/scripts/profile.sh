@@ -1,5 +1,5 @@
-# Sourced by checks.sh and protected.sh. Every GitHub call is REST through `gh api`: GraphQL is blocked in cloud
-# sessions, and `gh auth status` is not reliable there.
+# Every GitHub call is REST through `gh api`: GraphQL is blocked in cloud sessions, and `gh auth status` is not
+# reliable there.
 #
 # load_profile "$@" sets repo, api, base, worker, ci_checks[], protected[], and args[] (what is left after the flags).
 # Values come from clearsite.json on the repo's default branch, never the pull request's branch, so a pull request
@@ -13,23 +13,31 @@ fail() {
   exit 1
 }
 
-# Any nonzero exit of the script itself, from fail, set -e, or a missing argument, ends with one RESULT line,
-# on fd 3 because bash 3.2 runs the trap under the failed command's redirection.
 gh_err="$(mktemp)"
 trap 'rc=$?; rm -f "$gh_err"; ((rc == 0)) || echo "RESULT: error" >&3' EXIT
 
-# Like `gh api`, but a failure prints the endpoint and gh's error in one plain line and stops the script.
-# Set allow_404=1 to get exit status 4 for Not Found instead.
+gh_failed() {
+  fail "GitHub call failed: $1: $(grep -v '^ *-\|^hint:' "$gh_err" | tail -1)"
+}
+
 gh_api() {
-  local out
+  local out a endpoint=""
   if out="$(gh api "$@" 2>"$gh_err")"; then
     printf '%s\n' "$out"
     return 0
   fi
-  if [[ "${allow_404:-}" == 1 ]] && grep -q 'HTTP 404' "$gh_err"; then return 4; fi
-  local endpoint=""
   for a in "$@"; do [[ "$a" == repos/* ]] && endpoint="$a"; done
-  fail "GitHub call failed: ${endpoint:-gh api $*}: $(grep -v '^ *-\|^hint:' "$gh_err" | tail -1)"
+  gh_failed "${endpoint:-gh api $*}"
+}
+
+# Prints clearsite.json from the default branch, or nothing when the branch has none.
+read_profile() {
+  local out endpoint="$api/contents/clearsite.json?ref=$base"
+  if out="$(gh api "$endpoint" -H 'Accept: application/vnd.github.raw' 2>"$gh_err")"; then
+    printf '%s\n' "$out"
+  elif ! grep -q 'HTTP 404' "$gh_err"; then
+    gh_failed "$endpoint"
+  fi
 }
 
 load_profile() {
@@ -54,11 +62,9 @@ load_profile() {
   api="repos/$repo"
   base="$(gh_api "$api" --jq .default_branch)"
 
-  local json status=0
-  json="$(allow_404=1 gh_api "$api/contents/clearsite.json?ref=$base" -H 'Accept: application/vnd.github.raw')" || status=$?
-  # Only a 404 means there is no profile. Any other failure already printed its line.
-  ((status == 0 || status == 4)) || exit 1
-  if ((status == 0)); then
+  local json
+  json="$(read_profile)" || exit 1
+  if [[ -n "$json" ]]; then
     local problems
     problems="$(jq -r '
       if type != "object" then "it is not a JSON object" else
@@ -92,7 +98,6 @@ load_profile() {
   return 0
 }
 
-# Says where a missing value should have come from.
 missing() {
   if [[ "$profile_found" == yes ]]; then
     fail "clearsite.json on $base has no $1, and no $2 was given."

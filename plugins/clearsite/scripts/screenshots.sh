@@ -7,8 +7,7 @@
 # or "RESULT: error".
 set -euo pipefail
 
-# Any other failure, such as agent-browser or npx failing, still ends with a RESULT line. It goes to fd 3, because
-# bash 3.2 runs the trap with the failed command's ">/dev/null" still in place.
+# fd 3, because bash 3.2 runs the EXIT trap with the failed command's ">/dev/null" still in place.
 exec 3>&1
 done_result=""
 trap 'rc=$?; ((rc == 0)) || [[ -n "$done_result" ]] || echo "RESULT: error" >&3' EXIT
@@ -42,7 +41,6 @@ shoot() {
   local url="$1" dir="$2" name="$3" width="$4" height="$5"
   local session="shots-$name-$$-$RANDOM"
   ab() { "${ab_cmd[@]}" --session "$session" "$@"; }
-  # The last all-digit line, so a notice printed around the value is not read as part of it.
   page_height() {
     local h
     h="$(ab eval "document.documentElement.scrollHeight" | tr -d '\r' | grep -E '^[0-9]+$' | tail -1 || true)"

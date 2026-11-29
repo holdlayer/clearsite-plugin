@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Runs the tests for plugins/clearsite/scripts: bash tests/run.sh
-# GitHub is replaced by tests/bin/gh, which serves tests/fixtures/gh. Each case runs under every bash found,
-# because macOS ships bash 3.2 as /bin/bash.
+# Each case runs under every bash found, because macOS ships bash 3.2 as /bin/bash.
 set -uo pipefail
 
 tests="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

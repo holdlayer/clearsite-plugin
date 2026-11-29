@@ -1,9 +1,7 @@
-# Finds the preview link for commit `sha` in a Workers Builds bot comment.
 # Two formats exist, depending on the repo's Preview command:
 # - a Markdown table with "Latest Commit" and "Preview URL" columns (wrangler versions upload)
 # - a "### Preview URL: <url> (commit <sha>)" headline over an HTML table with one row per commit (wrangler preview).
 #   The headline names the latest successful preview, which can be an older commit, so only the table row counts.
-# Columns are found by header text, not position. When `worker` is set, a Markdown row for another Worker is skipped. Emoji in the comment are never relied on.
 
 function is_sha(cell) { return tolower(cell) ~ /^[0-9a-f]+$/ && length(cell) >= 7 }
 
