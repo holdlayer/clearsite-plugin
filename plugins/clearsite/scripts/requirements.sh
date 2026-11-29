@@ -110,8 +110,9 @@ open_setup=""
 open_prs="$(gh_api "$api/pulls?state=open&base=$base&per_page=30" --jq '.[].number')"
 while read -r n; do
   [[ -n "$n" ]] || continue
-  files="$(gh_api "$api/pulls/$n/files?per_page=100" --jq '[.[].filename] | join(" ")')"
-  [[ "$files" == clearsite.json ]] && { open_setup="$n"; break; }
+  # A rename into clearsite.json would remove a protected file, so only a new file counts.
+  files="$(gh_api "$api/pulls/$n/files?per_page=100" --jq '[.[] | "\(.status) \(.filename) \(.previous_filename // "")"] | join(",")')"
+  [[ "$files" == "added clearsite.json " ]] && { open_setup="$n"; break; }
 done <<<"$open_prs"
 if [[ -n "$open_setup" ]]; then
   echo "setup pull request: #$open_setup is open"

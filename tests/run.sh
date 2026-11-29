@@ -261,6 +261,10 @@ requirements_cases() {
   contains "cannot reach host: www.example.org (Failed to connect to 127.0.0.1 port 9"
   last_is "RESULT: ready"
 
+  checkout mv https://github.com/o/s-mv.git
+  run "a rename to clearsite.json is not a setup pull request" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "setup pull request: none open"
+
   checkout json https://github.com/o/s.git
   rm "$co/wrangler.jsonc"
   echo '{"name":"site-c","assets":{"directory":"dist"}}' > "$co/wrangler.json"
