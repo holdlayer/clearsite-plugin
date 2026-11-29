@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Stands in for agent-browser in tests. FAKE_AB=ok acts like a 1000px page, fail fails like a blocked npm,
+# noheight answers eval with nothing numeric.
+set -euo pipefail
+[[ "$1" == --session ]] && shift 2
+case "${FAKE_AB:-ok}" in
+  fail) echo "npm ERR! network request failed" >&2; exit 1 ;;
+  noheight) [[ "$1" == eval ]] && { echo "undefined"; exit 0; } ;;
+esac
+case "$1" in
+  eval) [[ "$2" == *scrollHeight* ]] && echo 1000 || echo null ;;
+  screenshot) printf 'png' > "$2" ;;
+  get) echo "page text" ;;
+esac

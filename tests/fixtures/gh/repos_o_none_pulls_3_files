@@ -1,0 +1,10 @@
+[
+  {
+    "filename": "src/pages/index.astro",
+    "status": "modified"
+  },
+  {
+    "filename": "src/components/Hero.astro",
+    "status": "modified"
+  }
+]

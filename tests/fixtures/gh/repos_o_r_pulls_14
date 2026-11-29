@@ -1,0 +1,12 @@
+{
+  "number": 14,
+  "state": "closed",
+  "merged": true,
+  "base": {
+    "ref": "main"
+  },
+  "head": {
+    "ref": "feature",
+    "sha": "a631703ff27ec44a122fee0bcdd61dcce45985cb"
+  }
+}

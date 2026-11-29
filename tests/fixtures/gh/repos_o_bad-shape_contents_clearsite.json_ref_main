@@ -1,0 +1,23 @@
+{
+  "stack": "astro-static",
+  "site": "https://site-c.owner.workers.dev",
+  "base": "main",
+  "root": ".",
+  "commands": [
+    "npm run check"
+  ],
+  "ciChecks": [
+    "check"
+  ],
+  "worker": [
+    "site-c"
+  ],
+  "pages": "/",
+  "notes": "docs/business.md",
+  "protected": [
+    ".github/",
+    "package-lock.json",
+    "wrangler.jsonc",
+    "clearsite.json"
+  ]
+}

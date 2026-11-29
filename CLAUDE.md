@@ -15,7 +15,21 @@ plugins/clearsite/
   .claude-plugin/plugin.json
   .mcp.json          # connector URL only, no secrets
   skills/            # owner skills; later: ask, change, ship, undo, follow a brief, site profile setup
+  scripts/           # bash scripts the skills call through ${CLAUDE_PLUGIN_ROOT}/scripts
+  site-profile.md    # the clearsite.json shape and what each script prints
+tests/               # script tests and fixtures, outside the plugin so owners do not install them
 ```
+
+## Tests
+
+Run `bash tests/run.sh` after changing anything in `plugins/clearsite/scripts/`. It replaces `gh` with
+`tests/bin/gh`, which serves `tests/fixtures/gh`, and runs every case under each bash it finds (macOS `/bin/bash` is
+3.2). Scripts find their siblings from their own location, because `CLAUDE_PLUGIN_ROOT` is not set in Bash. Every
+GitHub call is REST through `gh api`: GraphQL is blocked in cloud sessions, and the tests fail on `gh pr`,
+`gh repo view`, `gh auth`, or GraphQL in a script.
+
+Fixtures are real Workers Builds bot comments with non-ASCII characters replaced by `?`, and account ids, subdomains,
+and Worker names replaced. A file named `*.derived.*` is a real comment changed by one line to cover a case.
 
 ## Typable characters only
 
