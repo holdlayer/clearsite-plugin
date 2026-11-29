@@ -5,7 +5,7 @@ pages, built for AI-skilled non-coders. The plugin holds generic skills and the 
 secrets, because owners install it from this repo.
 
 The product, decisions, and layout live in the private service repo, `paulschick/clearsite`: see
-`docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site`, `is-my-site-working`, and `set-up-changes`.
+`docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site`, `is-my-site-working`, `set-up-changes`, and `make-a-change`.
 
 Layout:
 
