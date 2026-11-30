@@ -141,6 +141,14 @@ checks_cases() {
   run "no comment yet" "$shell" "$scripts/checks.sh" pr 13 --repo o/r
   last_is "RESULT: pending"
 
+  run "built, no comment for a minute" env CLEARSITE_NOW=1796057232 "$shell" "$scripts/checks.sh" pr 17 --repo o/r
+  has "preview link: pending (no preview comment yet)"
+  last_is "RESULT: pending"
+
+  run "built, no comment for ten minutes" env CLEARSITE_NOW=1796057772 "$shell" "$scripts/checks.sh" pr 17 --repo o/r --wait
+  has "preview link: not posted (the preview of ddddddd built 10 minutes ago, and Cloudflare has not posted its link)"
+  last_is "RESULT: no-link"
+
   run "merged" "$shell" "$scripts/checks.sh" pr 14 --repo o/r
   last_is "RESULT: merged"
 

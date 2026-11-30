@@ -36,6 +36,9 @@ Then run `/mcp`, pick `clearsite`, and sign in.
   ("ship it").
 - `undo-a-change`: opens a pull request that reverts a change that went live, and gives the rollback steps in your own
   Cloudflare dashboard when the site is broken ("undo the last change").
+- `connect-workers-builds`: connects your site's repo to Workers Builds in your own Cloudflare account, so each push
+  to the default branch deploys and each other branch gets a preview ("connect Cloudflare"). It needs the Cloudflare
+  plugin signed in to your account, and reuses your account's build token.
 
 The four change skills support one stack for now: an Astro site built to static files and deployed by Cloudflare
 Workers Builds. Shipping happens in Claude Code, on your computer or in a cloud session. "Ship it" in chat links to the
@@ -50,7 +53,11 @@ pull request instead. If your repo has its own skill for a workflow in `.claude/
 - Merging to the default branch deploys the site.
 - Squash merge is allowed.
 
-`set-up-changes` checks each one and says in plain words what is missing and what still works.
+`set-up-changes` checks each one and says in plain words what is missing and what still works. When previews and
+deploys are missing because Workers Builds is not connected, `connect-workers-builds` connects it.
+
+When Cloudflare builds a preview but does not post its link on the pull request, the skills read the link from
+Cloudflare through the Cloudflare plugin, when it is installed (`plugins/clearsite/preview-link.md`).
 
 ## Domains a cloud session must allow
 

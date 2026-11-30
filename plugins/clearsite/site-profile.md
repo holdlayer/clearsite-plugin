@@ -62,7 +62,8 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
   deploy after merge, squash merge, and each host. `ready`, `missing`, `repo-skills`, `unsupported`, `not-github`,
   or `error`.
 - `checks.sh pr <number> [--wait]`: CI, the preview build, and the preview link for the pull request's head commit.
-  `green`, `pending`, `red`, `merged`, `closed`, `timed-out`, or `error`.
+  `green`, `pending`, `no-link` (the preview built, but Cloudflare posted no link for it in 5 minutes: see
+  `preview-link.md`), `red`, `merged`, `closed`, `timed-out`, or `error`.
 - `checks.sh deploy <sha> [--wait]`: the production build of a commit. `deployed`, `failed`, `pending`,
   `timed-out`, or `error`.
 - `protected.sh <number>`: the changed files and the protected ones among them. `clear`, `protected`, or `error`.

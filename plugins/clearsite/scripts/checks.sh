@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-#   checks.sh pr <number> [--wait] [flags]   CI, the preview build, and the preview link for the head commit
+#   checks.sh pr <number> [--wait] [flags]   CI, the preview build, and the preview link for the head commit; "no-link"
+#                                            when the preview built but Cloudflare posted no link for 5 minutes
 #   checks.sh deploy <sha> [--wait] [flags]  the Workers Builds deploy of a commit on the base branch
 #
 # Flags (see profile.sh): --repo <owner/name>, --worker <name>, --check <name>..., --protected <path>...
@@ -47,18 +48,40 @@ pr_once() {
     esac
   done
 
-  local preview
+  local preview age
   preview="$(set -e; preview_lines "$1" "$head")"
+
+  # Cloudflare edits its comment a minute or two after the build check finishes, but sometimes never posts it
+  # although the preview built. Past no_link_after, say so, so the skill can find the link another way.
+  if [[ "$state" == open && "$red" == no && "$pending" == no && "$preview" == "preview link: pending"* ]]; then
+    age="$(set -e; build_age "$head")"
+    if [[ -n "$age" ]] && ((age >= no_link_after)); then
+      preview="preview link: not posted (the preview of ${head:0:7} built $((age / 60)) minutes ago, and Cloudflare has not posted its link)"
+    fi
+  fi
   echo "$preview"
 
   if [[ "$merged" == true ]]; then RESULT=merged
   elif [[ "$state" != open ]]; then RESULT=closed
   elif [[ "$red" == yes ]]; then RESULT=red
   elif [[ "$pending" == yes ]]; then RESULT=pending
-  # Cloudflare edits its comment a minute or two after the build check finishes.
+  elif [[ "$preview" == "preview link: not posted"* ]]; then RESULT=no-link
   elif [[ "$preview" == "preview link: pending"* ]]; then RESULT=pending
   else RESULT=green
   fi
+}
+
+no_link_after=300
+
+# Seconds since the Workers Builds run on commit $1 finished, or nothing when it has no finish time.
+build_age() {
+  local name done_at
+  name="$(jq -Rn --arg n "$build_check" '$n')"
+  done_at="$(gh_api --paginate "$api/commits/$1/check-runs?per_page=100" \
+    --jq ".check_runs[] | select(.name == $name) | {id, completed_at}" \
+    | jq -rs 'sort_by(.id) | last | .completed_at // empty | fromdateiso8601')"
+  [[ -n "$done_at" ]] && echo $(( ${CLEARSITE_NOW:-$(date +%s)} - done_at ))
+  return 0
 }
 
 deploy_once() {

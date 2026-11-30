@@ -121,6 +121,8 @@ command again.
   settings. Retry once with an empty commit, `git commit --allow-empty -m "Retry the preview build"`, then
   `git push`, and wait again. If it fails again, tell the owner the preview is stuck and give the note under "When a
   part needs Paul".
+- `RESULT: no-link`: the preview built, but Cloudflare has not posted its link. Follow
+  `${CLAUDE_PLUGIN_ROOT}/preview-link.md`. With a link, go to step 6 and use it as the preview.
 - `RESULT: timed-out`: look at the check lines. A check that still says `missing -` never started: the profile names
   a check this site does not run, or the build never starts. Say the checks could not run and give the note under
   "When a part needs Paul". Otherwise run the same command once more. If it times out again, tell the owner the

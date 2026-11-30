@@ -135,6 +135,8 @@ Its `head commit:` line must equal H. If it differs, the head moved: go back to 
 - `RESULT: red`: refuse. Say which check failed (`check <name>:` lines not `completed success`), that a change
   with a failing check does not go live, and offer to fix it as a change (the `make-a-change` skill), which then
   needs a new report and a new "ship it".
+- `RESULT: no-link`: every check passed, but Cloudflare has not posted H's preview link. Follow
+  `${CLAUDE_PLUGIN_ROOT}/preview-link.md`. A link it finds is H's preview, and the gate passes. Without one, refuse.
 - `RESULT: timed-out`: run the command once more. If it still is not green, refuse. When the `Workers Builds:` check
   says `missing -` or is not finished, or the `preview link:` line is `pending`, the preview does not show the latest
   version, so nobody has seen what would go live: give the note under "When a part needs Paul" (the preview is
@@ -219,7 +221,8 @@ each page's text with H's preview, for each page and width (`phone`, `desktop`):
 `diff /tmp/clearsite-shots/pr<number>-<H>/<folder>/<width>-text.txt /tmp/clearsite-shots/live-pr<number>-<M>/<folder>/<width>-text.txt`
 The folder is the one the script's `page` line printed: `home` for `/`, else the path without its first `/` and with
 each other `/` as `-`. If the preview files for H are missing (for "Already merged"), take them first from H's
-preview link (the `preview link:` line of `checks.sh pr <number>`), as in gate 5.
+preview link (the `preview link:` line of `checks.sh pr <number>`, or the link `preview-link.md` finds when that line
+says `not posted` or `pending`), as in gate 5.
 
 The preview of H and the live site both show the change, so no difference is the change itself: every difference
 is something else and must be named. To explain it, list the changes on `<base>` that H's preview did not have,

@@ -123,6 +123,9 @@ Give `--check "<name>"` once for each `ciChecks` name, in quotes.
   or the check's name is wrong. Relay the failing check and treat it as missing.
 - `RESULT: red`, only the Workers Builds check failed: push one empty commit (`git commit --allow-empty -m "Retry the
   preview build"`, then `git push`) and wait again. If it fails again, treat the preview as missing.
+- `RESULT: no-link`: both checks passed, but Cloudflare has not posted the preview link. Follow
+  `${CLAUDE_PLUGIN_ROOT}/preview-link.md`. A link it finds is this change's preview. Without one, the preview is not
+  missing: say it built and its link is not posted yet.
 - `RESULT: timed-out`: look at the check lines. A check that says `missing -` never started: for a CI check, its name
   is wrong, so read the real names with
   `gh api "repos/<owner>/<repo>/commits/<head commit>/check-runs" --jq '.check_runs[].name'`, correct `ciChecks` with
@@ -136,7 +139,8 @@ Give `--check "<name>"` once for each `ciChecks` name, in quotes.
 When step 1 printed no preview link, run `requirements.sh` again now: it finds this pull request's preview and
 checks that this session can reach it. Relay any new `cannot reach host:` line as step 1 says.
 
-Done when the script printed `green`, or you have said which check failed or is slow.
+Done when the script printed `green`, `preview-link.md` found the link, or you have said which check failed, is
+slow, or has no link posted yet.
 
 ## 5. Save the site in clearsite
 
@@ -149,10 +153,14 @@ its time (`at`). Skip this step when the tool is not available.
 Send the owner:
 
 - each requirement in plain words, as step 1 says
-- the pull request link and the preview link
+- the pull request link and the preview link, or that the preview built and its link is not posted yet
 - "Setup is finished once this pull request is shipped."
 
 ## When something is missing
+
+When `preview per change` or `deploy after merge` is `no` because the site has no Workers Builds (no
+`Workers Builds: <worker>` run at all), offer the `connect-workers-builds` skill first: it connects the repo in the
+owner's own Cloudflare account. Setup itself changes nothing there.
 
 Say what still works: a change is still a pull request with local checks, with a preview only if the site has one.
 Say that ship and undo will refuse until it is fixed. Then say: "This part needs Paul, who looks after the site's
