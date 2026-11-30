@@ -138,7 +138,8 @@ The pages are every entry in the profile's `pages`, plus each page the change to
 as a new page or one edited under `src/pages/`. It saves, per page, one screenshot per screen at phone (390 wide) and
 desktop (1440 wide) widths, and the page text at each width.
 
-Open and look at every screenshot. Check:
+Open and look at every screenshot: for each page, as many `phone-NN.png` and `desktop-NN.png` files as its
+`phone: <n> screenshots` and `desktop: <n> screenshots` lines say. Check:
 
 - Every `page` line says `HTTP 200`.
 - The change is there at both widths, and looks the way the owner asked.

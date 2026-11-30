@@ -25,9 +25,11 @@ remote's path. The profile fields are described in `${CLAUDE_PLUGIN_ROOT}/site-p
 A change is approved only in Claude Code or by the owner pressing Merge. Before anything else, run
 `echo "${CLAUDE_CODE_ENTRYPOINT:-none}"` on its own, and read its output before the next command. When it contains `cowork` (a claude.ai chat or Cowork), when you have no
 shell, or when there is no checkout of the site's repo that this session started in, do not ship and run nothing
-below. Never clone the repo to ship from it. Say shipping happens in Claude Code on the site's repo, and give the
-pull request link if this conversation has it. The owner can also press Merge on the pull request themselves, and
-then ask "is it live?" in Claude Code.
+below. Never clone the repo to ship from it. Say shipping happens in Claude Code on the site's repo, which checks
+the change first (its checks, its preview, and the files only Paul changes) and puts it live only when all pass, and
+give the pull request link if this conversation has it. Never tell the owner to press Merge. If they ask about it,
+say it is their own choice, and it puts the change live with none of those checks; then they can ask "is it live?"
+in Claude Code.
 
 ## 1. Check the repo
 

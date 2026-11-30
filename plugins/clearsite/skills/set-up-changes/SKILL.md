@@ -89,8 +89,9 @@ Propose each field from the repo, as `site-profile.md` describes it:
   `public/_headers`, `public/_redirects`, and `scripts/`. Paths are relative to the repo root. Say these are the
   site's setup and build files, which only Paul changes.
 
-Ask the owner to confirm or correct the list. Wait for their answer. If they give a live site address that step 1 did
-not check, run `requirements.sh` again with `--site` and relay any new `cannot reach host:` line.
+Ask the owner to confirm or correct the list, and end your turn there. Wait for their answer, even when the owner
+cannot reply in this run: the request to set up the site is not a yes to this list. If they give a live site address
+that step 1 did not check, run `requirements.sh` again with `--site` and relay any new `cannot reach host:` line.
 
 Done when the owner has confirmed every field.
 
