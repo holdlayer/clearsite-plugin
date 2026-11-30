@@ -61,8 +61,9 @@ A Claude Code cloud session reaches only the domains its environment allows:
   own domain, allow that too.
 - GitHub needs nothing: it goes through the session's own GitHub proxy, which blocks GraphQL, so the skills use REST.
 
-Add a domain on the web in Settings > Code > Cloud environments > the environment > Access, or in the Claude app on
-the environment's three dots > Edit environment > Allowed domains. The change applies to new sessions.
+Add a domain on the web in Settings > Code > Cloud environments > the environment > Network access > Allowed
+domains, or in the Claude app on the environment's three dots > Edit environment > Allowed domains. The change
+applies to new sessions.
 
 ## Updating
 

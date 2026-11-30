@@ -237,8 +237,8 @@ On `RESULT: unreachable`, this session's network blocks the live site. The chang
 passed). Say you could not look at the live site yourself, so the owner should look, and give the `domain to allow:`
 line exactly and where to add it:
 
-- Web: Settings > Code > Cloud environments > the environment > Access, then add the domain to the allowed list
-  (Limited access, custom).
+- Web: Settings > Code > Cloud environments, select the environment, then Network access > Limited > Allowed
+  domains. Add the domain on its own line and choose Save changes.
 - Phone (Claude app): on the environment, the three dots > Edit environment > Allowed domains.
 
 If Claude Code offers to allow the domain itself, the owner can say yes there. The domains apply to new sessions.
