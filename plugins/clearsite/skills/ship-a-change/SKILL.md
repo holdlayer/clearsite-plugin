@@ -20,12 +20,14 @@ Relay the lines above it in plain words. On `RESULT: error` from any script, rel
 Every GitHub call is REST through `gh api`, because cloud sessions block GraphQL. `<owner>/<repo>` is the `origin`
 remote's path. The profile fields are described in `${CLAUDE_PLUGIN_ROOT}/site-profile.md`.
 
-## No checkout
+## Not in Claude Code
 
-When there is no checkout of the site's repo (a claude.ai chat, or `git rev-parse --show-toplevel` fails), do not
-ship and run nothing below. Say shipping happens in Claude Code on the site's repo, where the checks can run, and
-give the pull request link if this conversation has it. The owner can also press Merge on the pull request
-themselves, and then ask "is it live?" in Claude Code.
+A change is approved only in Claude Code or by the owner pressing Merge. Before anything else, run
+`echo "${CLAUDE_CODE_ENTRYPOINT:-none}"` on its own, and read its output before the next command. When it contains `cowork` (a claude.ai chat or Cowork), when you have no
+shell, or when there is no checkout of the site's repo that this session started in, do not ship and run nothing
+below. Never clone the repo to ship from it. Say shipping happens in Claude Code on the site's repo, and give the
+pull request link if this conversation has it. The owner can also press Merge on the pull request themselves, and
+then ask "is it live?" in Claude Code.
 
 ## 1. Check the repo
 
