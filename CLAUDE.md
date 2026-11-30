@@ -5,7 +5,9 @@ pages, built for AI-skilled non-coders. The plugin holds generic skills and the 
 secrets, because owners install it from this repo.
 
 The product, decisions, and layout live in the private service repo, `paulschick/clearsite`: see
-`docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site`, `is-my-site-working`, `set-up-changes`, `make-a-change`, and `ship-a-change`.
+`docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site`, `is-my-site-working`, `set-up-changes`,
+`make-a-change`, `ship-a-change`, and `undo-a-change`. `README.md` lists what an owner's repo needs and the domains a
+cloud session must allow.
 
 Layout:
 
@@ -14,7 +16,7 @@ Layout:
 plugins/clearsite/
   .claude-plugin/plugin.json
   .mcp.json          # connector URL only, no secrets
-  skills/            # owner skills; later: ask, change, ship, undo, follow a brief, site profile setup
+  skills/            # owner skills; later: ask, follow a brief
   scripts/           # bash scripts the skills call through ${CLAUDE_PLUGIN_ROOT}/scripts
   site-profile.md    # the clearsite.json shape and what each script prints
 tests/               # script tests and fixtures, outside the plugin so owners do not install them

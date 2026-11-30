@@ -24,6 +24,46 @@ The plugin then works in chat on the web, the desktop app, and the mobile apps, 
 
 Then run `/mcp`, pick `clearsite`, and sign in.
 
+## What the skills do
+
+- `name-a-site`: saves your site in clearsite ("my site is example.com").
+- `is-my-site-working`: checks your live site through clearsite ("is my site working?").
+- `set-up-changes`: checks your site's repo and opens one pull request that adds `clearsite.json`, the site profile
+  ("set up my site for changes").
+- `make-a-change`: edits your site on a branch, opens a pull request, waits for its preview, and looks at it at phone
+  and desktop widths ("change the price on the home page").
+- `ship-a-change`: checks five gates on the pull request, merges it, waits for the deploy, and checks the live site
+  ("ship it").
+- `undo-a-change`: opens a pull request that reverts a change that went live, and gives the rollback steps in your own
+  Cloudflare dashboard when the site is broken ("undo the last change").
+
+The four change skills support one stack for now: an Astro site built to static files and deployed by Cloudflare
+Workers Builds. Shipping happens in Claude Code, on your computer or in a cloud session. "Ship it" in chat links to the
+pull request instead. If your repo has its own skill for a workflow in `.claude/skills/` (such as `change`, `ship`, or
+`undo`), the clearsite skill follows it instead.
+
+## What your site's repo needs
+
+- It is on GitHub, and changes go through pull requests.
+- An automated check runs on each pull request.
+- Each change gets its own preview link (Workers Builds with non-production branch builds on).
+- Merging to the default branch deploys the site.
+- Squash merge is allowed.
+
+`set-up-changes` checks each one and says in plain words what is missing and what still works.
+
+## Domains a cloud session must allow
+
+A Claude Code cloud session reaches only the domains its environment allows:
+
+- `registry.npmjs.org`, for the screenshot tool. Allowed by default ("Allow package managers").
+- `*.<your-subdomain>.workers.dev`, for your live site and its previews. Not allowed by default. If your site has its
+  own domain, allow that too.
+- GitHub needs nothing: it goes through the session's own GitHub proxy, which blocks GraphQL, so the skills use REST.
+
+Add a domain on the web in Settings > Code > Cloud environments > the environment > Access, or in the Claude app on
+the environment's three dots > Edit environment > Allowed domains. The change applies to new sessions.
+
 ## Updating
 
 On the web or desktop, new versions arrive on their own. To get one sooner, open the marketplace in Customize >
