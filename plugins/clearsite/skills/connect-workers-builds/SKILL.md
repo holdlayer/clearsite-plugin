@@ -39,7 +39,8 @@ Done when you have the repo id, owner id, owner login, repo name, base branch, r
 ## 2. Pick the Cloudflare account
 
 If the `execute` tool is not available, say the Cloudflare plugin is needed and its tools must be signed in to the
-owner's Cloudflare account, and stop.
+owner's Cloudflare account, and stop. Do not give the dashboard route then: without the tools you cannot see whether
+the Worker already exists or is connected, and creating it again in the dashboard would clash with it.
 
 Call `GET /accounts`. With one account, use it. With more, list their names and ask the owner which one holds the
 site, and end your turn until they answer. Then call `GET /accounts/<account>/workers/subdomain`. With no
@@ -160,7 +161,8 @@ preview link, and that the next step is "set up my site for changes", whose pull
 
 ## Dashboard route
 
-When this skill cannot connect (no build token, or the owner prefers the dashboard): Cloudflare dashboard > Workers &
+Only after step 3 found no Worker named `<worker>`, when this skill cannot connect (no build token, or the owner
+prefers the dashboard): Cloudflare dashboard > Workers &
 Pages > Create application > "Continue with GitHub", pick `<repo>`, and fill in: Project name `<worker>`, Build
 command `npm run build`, Deploy command `npx wrangler deploy`, Preview command `npx wrangler preview`, Enable Preview
 builds on, Advanced settings > Path `/` (or the folder with `package.json`). Then Deploy. The dashboard makes a build
