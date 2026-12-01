@@ -61,7 +61,12 @@ Any other error in either call: relay it and stop, because nothing is known abou
 
 - Connected: compare it with what step 5 would send. Report each field in plain words (repo, production branch,
   build and deploy commands, root, previews on, Preview command) and name any that differ. Change nothing. If one
-  differs, give the owner a note for Paul and stop. If all match, say it is already connected and go to step 7.
+  differs, give the owner a note for Paul and stop. If all match, say it is already connected. Then check that the
+  base branch's latest commit has a deploy check:
+  `gh api "repos/<owner>/<repo>/commits/<base>/check-runs" --jq '[.check_runs[] | select(.name == "Workers Builds: <worker>")] | length'`.
+  More than 0: go to step 7. 0: no push has deployed since it was connected, so set-up-changes cannot see a deploy
+  after a merge yet. Offer to start one with one empty commit on `<base>`, and ask for a yes to exactly that. After
+  the yes, do step 5.3, then step 6.
 - The Worker exists and is not connected: skip the placeholder in step 5.
 - No Worker: step 5 creates it.
 
@@ -86,7 +91,8 @@ route below instead of step 5. Stop.
 
 Tell the owner, in plain words, what you will create in their Cloudflare account, naming the account: the Worker
 `<worker>` (when it does not exist), and Workers Builds on `<owner>/<repo>`, deploying `<base>` and previewing every
-other branch. Ask for a yes to exactly this, and end your turn until they give it.
+other branch. Say that, to start the first deploy, you will also add one empty commit to `<base>` on GitHub: it
+changes no file. Ask for a yes to exactly this, and end your turn until they give it.
 
 After the yes, run step 3 again: anything may have changed while you waited. Go on only if it still finds no
 connection.
@@ -124,33 +130,42 @@ connection.
 
    `root_directory` is `/` for the repo root, else `/<root>`. The ids are strings.
 
-3. Start the first build: `POST /accounts/<account>/builds/workers/<script_tag>/builds` with body `{ "branch": "<base>" }`.
-   Keep the `build_uuid` it returns.
+3. Start the first build with a push, never with Cloudflare's build API: a build started through the API posts no
+   GitHub check, so set-up-changes and ship-a-change would see no deploy. Make one empty commit on top of `<base>`
+   without touching this checkout's branch or files, and push it:
+
+   ```
+   git fetch origin <base>
+   c="$(git commit-tree "origin/<base>^{tree}" -p "origin/<base>" -m "Start the first Workers Builds deploy")"
+   git push origin "$c:refs/heads/<base>"
+   echo "$c"
+   ```
+
+   Keep the printed commit as `<commit>`. If the push is refused (a branch protection rule, a ruleset, no push
+   access, or `<base>` moved on), change nothing else and do not retry. Tell the owner the connection is done, and
+   that the next change merged into `<base>` starts the first deploy, which set-up-changes will then see. Go to
+   step 7 without step 6.
 
 Done when `GET /accounts/<account>/builds/workers/<script_tag>` shows the repo, `<base>`, both commands, and
-`previews_enabled: true`.
+`previews_enabled: true`, and the push went through or the owner heard why not.
 
 ## 6. Check the live site
 
-A build started this way posts no GitHub check run, so wait on Cloudflare. Call this until `status` is `stopped`,
-for up to 9 minutes (a first build takes about a minute):
+Wait for the push's deploy check on GitHub (it came about a minute after the push when tested), in the foreground
+with a 10-minute timeout:
 
-```js
-async () => {
-  for (let i = 0; i < 3; i++) {
-    const b = (await cloudflare.request({ method: "GET", path: `/accounts/${accountId}/builds/builds/<build_uuid>` })).result;
-    if (b.status === "stopped") return { status: b.status, outcome: b.build_outcome };
-    await new Promise((r) => setTimeout(r, 15000));
-  }
-  return { status: "running" };
-}
-```
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" deploy <commit> --wait --worker <worker>`
 
-Then `curl -sS -o /dev/null -w '%{http_code}' https://<worker>.<subdomain>.workers.dev/`. The placeholder answers 503.
+On `RESULT: timed-out`, run it once more. Then
+`curl -sS -o /dev/null -w '%{http_code}' https://<worker>.<subdomain>.workers.dev/`. The placeholder answers 503.
 
-- `success` and 200: the live site is up from the repo.
-- Another outcome: `GET /accounts/<account>/builds/builds/<build_uuid>/logs`, and tell the owner the error in plain
-  words with a note for Paul.
+- `RESULT: deployed` and 200: the live site is up from the repo.
+- `RESULT: failed`, or `timed-out` twice: find the build in Cloudflare with
+  `GET /accounts/<account>/builds/workers/<script_tag>/builds`, the one whose `build_trigger_metadata.commit_hash`
+  is `<commit>` (its `build_trigger_source` reads `push_event`). With none, say Cloudflare started no build for the
+  push, with a note for Paul. Otherwise read `GET /accounts/<account>/builds/builds/<build_uuid>/logs`, and tell the
+  owner the error in plain words with a note for Paul.
+- `RESULT: error`: relay the line before it, and say the owner can ask again in a few minutes.
 - A curl error naming a blocked host: this session's network blocks it. Give the owner the domain to allow,
   `*.<subdomain>.workers.dev`, as set-up-changes says.
 
@@ -158,6 +173,7 @@ Then `curl -sS -o /dev/null -w '%{http_code}' https://<worker>.<subdomain>.worke
 
 Send the owner: the live address, that every push to `<base>` now deploys it, that every other branch gets its own
 preview link, and that the next step is "set up my site for changes", whose pull request shows the first preview.
+When step 5.3's push was refused, say instead that the live site appears after the next change is merged.
 
 ## Dashboard route
 
