@@ -142,8 +142,11 @@ connection.
 
    Keep the printed commit as `<commit>`. If `git fetch` or `git commit-tree` fails, relay its error and stop. If
    the push is refused (a branch protection rule, a ruleset, no push
-   access, or `<base>` moved on), change nothing else and do not retry. Tell the owner the connection is done, and
-   that the next change merged into `<base>` starts the first deploy, which set-up-changes will then see. Go to
+   access, or `<base>` moved on), change nothing else and do not retry. Tell the owner the connection is done, but
+   the first deploy has not started, and until it does, ship-a-change cannot put a change live. Say: "This part
+   needs Paul, who looks after the site's setup. clearsite can't send him a request yet." Give a short note the
+   owner can copy to him: Workers Builds is connected for `<owner>/<repo>`, and one push to `<base>` (an empty commit
+   is enough) starts the first deploy; this session could not push, with the push's error in a few words. Go to
    step 7 without step 6.
 
 Done when `GET /accounts/<account>/builds/workers/<script_tag>` shows the repo, `<base>`, both commands, and
@@ -173,7 +176,8 @@ On `RESULT: timed-out`, run it once more. Then
 
 Send the owner: the live address, that every push to `<base>` now deploys it, that every other branch gets its own
 preview link, and that the next step is "set up my site for changes", whose pull request shows the first preview.
-When step 5.3's push was refused, say instead that the live site appears after the next change is merged.
+When step 5.3's push was refused, say instead that the live site appears once Paul has pushed to `<base>`, and
+that "set up my site for changes" works after that.
 
 ## Dashboard route
 
