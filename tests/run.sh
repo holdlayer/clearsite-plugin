@@ -220,6 +220,7 @@ requirements_cases() {
   has "preview link: https://2e94c731-site-c.owner.workers.dev"
   has "deploy after merge: yes (main ccccccc: Workers Builds: site-c succeeded)"
   has "squash merge: yes"
+  has "setup outcome: waiting"
   has "reachable: 127.0.0.1"
   contains "cannot reach host: 2e94c731-site-c.owner.workers.dev (Failed to connect to 127.0.0.1 port 9"
   has "domain to allow: *.owner.workers.dev"
@@ -229,6 +230,7 @@ requirements_cases() {
   run "origin not on GitHub" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "github pull requests: no (origin is on gitlab.com, not github.com)"
   lacks "https://gitlab.com/o/s.git"
+  has "setup outcome: stopped notGitHub"
   last_is "RESULT: not-github"
   if [[ ! -s "$GH_LOG" ]]; then pass; else fail "called GitHub"; fi
 
@@ -237,6 +239,7 @@ requirements_cases() {
   mkdir -p "$co/src"
   run "repo has its own ship skill" "$shell" -c 'cd "$1/src" && "$2" "$3"' - "$co" "$shell" "$req"
   has "repo skills: .claude/skills/ship/SKILL.md"
+  has "setup outcome: stopped ownSkills ship"
   last_is "RESULT: repo-skills"
   if [[ ! -s "$GH_LOG" ]]; then pass; else fail "called GitHub"; fi
 
@@ -252,6 +255,7 @@ requirements_cases() {
     printf '%s\n' "$content" > "$co/$file"
     run "unsupported stack: $label" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
     has "$line"
+    has "setup outcome: stopped notAstroStatic"
     last_is "RESULT: unsupported"
   done
 
@@ -259,22 +263,40 @@ requirements_cases() {
   rm "$co/package.json"
   run "unsupported stack: plain HTML" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "stack: not supported (no package.json in ., so not an Astro site)"
+  has "setup outcome: stopped notAstroStatic"
   last_is "RESULT: unsupported"
 
   checkout fail https://github.com/o/s-fail.git
   run "preview build failed" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "preview per change: no (pull request #1: Workers Builds: site-c failure)"
+  has "setup outcome: missing previewPerChange"
   last_is "RESULT: missing"
 
   checkout lag https://github.com/o/s-lag.git
   run "preview built, comment not updated yet; bare site address" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3" --site www.example.org' - "$co" "$shell" "$req"
   has "preview per change: not shown yet (pull request #1 built, but its preview comment has no link for it yet)"
   contains "cannot reach host: www.example.org (Failed to connect to 127.0.0.1 port 9"
+  has "setup outcome: building"
   last_is "RESULT: ready"
 
   checkout mv https://github.com/o/s-mv.git
   run "a rename to clearsite.json is not a setup pull request" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "setup pull request: none open"
+  has "setup outcome: none (no setup pull request yet)"
+
+  checkout done https://github.com/o/s-done.git
+  run "profile on main and nothing missing is done, even with no preview shown yet" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "preview per change: not shown yet (no pull requests yet; the setup pull request's own build shows it)"
+  has "deploy after merge: yes (main 1212121: Workers Builds: site-c succeeded)"
+  has "setup outcome: done"
+  last_is "RESULT: ready"
+
+  checkout nocf https://github.com/o/s-nocf.git
+  run "no Workers Builds run anywhere is Cloudflare builds not connected" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "deploy after merge: no (main 3434343 has no Workers Builds: site-c run)"
+  has "setup outcome: missing cloudflareBuilds"
+  lacks "deployAfterMerge"
+  last_is "RESULT: missing"
 
   checkout json https://github.com/o/s.git
   rm "$co/wrangler.jsonc"
@@ -296,11 +318,13 @@ requirements_cases() {
   has "preview per change: not shown yet (no pull requests yet; the setup pull request's own build shows it)"
   has "deploy after merge: not shown yet (main bbbbbbb is still building)"
   has "squash merge: no (turned off in the repo's settings)"
+  has "setup outcome: missing oneStepMerge"
   last_is "RESULT: missing"
 
   checkout null git@github.com:o/s-null.git
   run "squash setting unreadable is not missing" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "squash merge: not checked (this session cannot read the setting)"
+  has "setup outcome: waiting"
   last_is "RESULT: ready"
 
   checkout bad git@github.com:o/s-bad.git
@@ -312,11 +336,13 @@ requirements_cases() {
   has "deploy after merge: no (main fffffff: Workers Builds: site-c failure)"
   contains "cannot reach host: www.example.com ("
   has "domain to allow: www.example.com"
+  has "setup outcome: missing automaticCheck previewPerChange deployAfterMerge"
   last_is "RESULT: missing"
 
   checkout err https://github.com/o/missing.git
   run "GitHub error" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "GitHub call failed: repos/o/missing: gh: Not Found (HTTP 404)"
+  lacks "setup outcome:"
   last_is "RESULT: error"
 }
 

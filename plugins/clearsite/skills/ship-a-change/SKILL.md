@@ -72,6 +72,9 @@ change stays as it is (nothing went live), and give the note under "When a part 
 
 For "Already merged", the change is already in: ignore the `deploy after merge` and `squash merge` lines, and go on.
 
+Once the script has run with any result but `error`, send clearsite a report that Claude Code is ready, as
+`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Keep its `setup outcome:` line for step 2.
+
 Done when you know `<base>`, the profile (or that this is the setup pull request), and that the site can ship.
 
 ## 2. Find the pull request
@@ -92,10 +95,17 @@ Read its state and latest commit:
 
 The latest commit is H. Every gate below is about H, and only H is merged.
 
-**Setup pull request.** When step 1 found no profile on `<base>`, this must be the setup pull request: check that
-`gh api "repos/<owner>/<repo>/pulls/<number>/files" --jq '[.[] | "\(.status) \(.filename) \(.previous_filename // "")"]'`
-is exactly `["added clearsite.json "]`: one new file, not a rename of another. If it is not, refuse as a protected
-file (gate 4). Read the profile from H:
+**Setup pull request.** On every path, including "Already merged", read its files:
+`gh api "repos/<owner>/<repo>/pulls/<number>/files" --jq '[.[] | "\(.status) \(.filename) \(.previous_filename // "")"]'`.
+It is the setup pull request only when this prints exactly `["added clearsite.json "]`: one new file, not a rename of
+another. When step 1 found no profile on `<base>`, this must be the setup pull request. If it is not, refuse as a
+protected file (gate 4).
+
+When it is not the setup pull request and step 1 found the profile on `<base>`, send setup's outcome from step 1's
+`setup outcome:` line, as `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. For the setup pull request, step 7 sends it
+instead, once.
+
+For the setup pull request, read the profile from H:
 `gh api "repos/<owner>/<repo>/contents/clearsite.json?ref=<H>" -H 'Accept: application/vnd.github.raw'`. This is the
 one case where a gate reads the profile from the pull request. Add `--worker <worker>` and one `--check <name>` per
 `ciChecks` entry from it to every `checks.sh` call below. Its preview shows the site unchanged, so gate 1's report
@@ -199,6 +209,18 @@ Done when the pull request is merged and you have M.
 
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" deploy <M> --wait`
 
+Once the result is final (after the reruns and the later deploy below), first send clearsite one report, as
+`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Never wait on it.
+
+- The setup pull request: on `deployed`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/requirements.sh"` again (with the
+  same `--repo` as step 1, if any) and send setup's outcome from its `setup outcome:` line. On `failed`, or
+  `timed-out` twice, send `{ "fact": "setupOutcome", "site": "<site>", "outcome": "missing", "missing":
+  ["deployAfterMerge"] }`. On `error`, send nothing.
+- Any other pull request: on `deployed`, send that a change went live. Skip it when, in "Already merged",
+  `protected.sh` printed `RESULT: protected`.
+
+Then act on the result:
+
 - `RESULT: deployed`: go to step 8.
 - `RESULT: timed-out`: run it once more. If it times out again, report as for `failed`.
 - `RESULT: error`: the change is merged, so run it once more. If it errors again, say the change merged, you could
@@ -269,7 +291,9 @@ Never wait on it or let it change the result of the ship.
 When the owner pressed Merge themselves, or asks "is it live?" about a merged pull request, run steps 1 and 2 first
 (step 1 for `<base>` and the profile, step 2 to find the merged pull request), then:
 
-1. Get M and H: `gh api repos/<owner>/<repo>/pulls/<number> --jq '.merge_commit_sha, .head.sha'`.
+1. Get M and H: `gh api repos/<owner>/<repo>/pulls/<number> --jq '.merge_commit_sha, .head.sha'`. Read its files
+   to tell whether it is the setup pull request, and send setup's outcome when it is not, both as step 2's "Setup
+   pull request" says.
 2. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" pr <number>` (no `--wait`). Each `check <name>:` line that is not
    `completed success` was red, or not finished, when the change merged. Tell the owner which, in plain words: the
    change went in without that check passing. Unless it was the setup pull request, also run `protected.sh <number>`;

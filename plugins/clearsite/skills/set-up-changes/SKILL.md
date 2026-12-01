@@ -36,7 +36,12 @@ The script stops at the first of these, and so do you:
 - `RESULT: error`: relay the line before it and stop.
 
 When the `repo skills:` line lists other skills, read each one's description. If one makes changes, ships, or undoes
-changes on this site, treat it as `RESULT: repo-skills`.
+changes on this site, treat it as `RESULT: repo-skills`, and treat the outcome as `stopped ownSkills` with which of
+`make`, `ship`, and `undo` the repo's skills do.
+
+Once the script has run with any result but `error` (after a run with `--repo`, if you needed one), send clearsite
+two reports as `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says: Claude Code is ready, then setup's outcome from the
+`setup outcome:` line (or `stopped ownSkills`, as the paragraph above says). This tells clearsite right away when something is missing or setup stopped.
 
 On `RESULT: ready` or `RESULT: missing`, tell the owner what each line means:
 
@@ -63,7 +68,8 @@ Two lines change what comes next. The first wins when both appear:
   file, so it needs Paul.
 - `setup pull request: #<n> is open`: a setup pull request already exists. Read its profile with
   `gh api "repos/<owner>/<repo>/contents/clearsite.json?ref=<its branch>" -H 'Accept: application/vnd.github.raw'`,
-  then skip to step 4 with that number and that profile's `worker` and `ciChecks`.
+  save the site in clearsite as the end of step 2 says, with that profile's `site`, then skip to step 4 with that
+  number and that profile's `worker` and `ciChecks`.
 
 Done when the owner has heard every requirement line in plain words, or why setup stopped.
 
@@ -72,7 +78,9 @@ Done when the owner has heard every requirement line in plain words, or why setu
 Propose each field from the repo, as `site-profile.md` describes it:
 
 - `stack`: `astro-static`.
-- `site`: the live site address. Ask the owner when the repo does not name it.
+- `site`: the live site address. Ask the owner when the repo does not name it. When clearsite's `list_sites` tool is
+  available, call it. If a saved site and this address differ only by a leading `www.`, name both and ask the owner
+  which one is the live site. Use that one in the profile and in every report.
 - `base`: the default branch from the `github pull requests:` line. Say it is the branch the live site is built from.
 - `root`: the folder that holds `package.json`, `.` for the repo root.
 - `commands`: the CI job's `run` steps for the check, in order, such as `npm ci`, `npm run check`, `npm test`,
@@ -93,7 +101,11 @@ Ask the owner to confirm or correct the list, and end your turn there. Wait for 
 cannot reply in this run: the request to set up the site is not a yes to this list. If they give a live site address
 that step 1 did not check, run `requirements.sh` again with `--site` and relay any new `cannot reach host:` line.
 
-Done when the owner has confirmed every field.
+Then, once the owner has confirmed every field, save the site in clearsite: when the `name_site` tool is available,
+call it with `address` set to the profile's `site`, and answer as step 2 of the `name-a-site` skill says. Skip this
+when the tool is not available. Never let its answer hold up setup.
+
+Done when the owner has confirmed every field, and the site is saved or the tool is not available.
 
 ## 3. Open the setup pull request
 
@@ -142,15 +154,13 @@ checks that this session can reach it. Relay any new `cannot reach host:` line a
 Done when the script printed `green`, `preview-link.md` found the link, or you have said which check failed, is
 slow, or has no link posted yet.
 
-## 5. Save the site in clearsite
+## 5. Report
 
-When clearsite's `name_site` tool is available, call it with `address` set to the profile's `site`. Relay its answer
-as step 2 of the `name-a-site` skill says: name the `state` word (`confirmed`, `pending`, `failed`, or `unknown`) and
-its time (`at`). Skip this step when the tool is not available.
+First run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/requirements.sh" --site <the profile's site>` again (with the same
+`--root` or `--repo` as before), and send setup's outcome from its `setup outcome:` line as
+`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Relay any new `cannot reach host:` line as step 1 says.
 
-## 6. Report
-
-Send the owner:
+Then send the owner:
 
 - each requirement in plain words, as step 1 says
 - the pull request link and the preview link, or that the preview built and its link is not posted yet
@@ -158,8 +168,8 @@ Send the owner:
 
 ## When something is missing
 
-When `preview per change` or `deploy after merge` is `no` because the site has no Workers Builds (no
-`Workers Builds: <worker>` run at all), offer the `connect-workers-builds` skill first: it connects the repo in the
+When the `setup outcome:` line names `cloudflareBuilds`, the site has no Workers Builds (no
+`Workers Builds: <worker>` run at all). Offer the `connect-workers-builds` skill first: it connects the repo in the
 owner's own Cloudflare account. Setup itself changes nothing there.
 
 Say what still works: a change is still a pull request with local checks, with a preview only if the site has one.

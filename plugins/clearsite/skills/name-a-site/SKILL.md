@@ -9,8 +9,8 @@ When the owner gives their site's address, call clearsite's `name_site` tool wit
 rather than only remembering it yourself, is what lets clearsite check the site later.
 
 1. Call `name_site` with the address exactly as the owner gave it, such as `example.com`.
-2. Relay the answer. Start from the tool's `text`, and keep the result's `state` and its time (`at`). Each state
-   means:
+2. Answer. In Claude chat apps the owner sees this answer as a card, so answer in a sentence or two. In a terminal
+   there is no card, so give the tool's `text` as written. Each `state` means:
    - `confirmed`: the page answered.
    - `pending`: one check failed. That is not an outage yet.
    - `failed`: two checks in a row failed.

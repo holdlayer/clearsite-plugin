@@ -44,6 +44,10 @@ gives no preview for each change: then follow "No preview" below. Every other fo
 #<n>: ...)` for one failed build, means go on as written, and step 5 finds out. Other `no` lines and `RESULT:
 missing` do not stop a change. Keep any `cannot reach host:` line for step 6.
 
+Once the script has run with any result but `error`, send clearsite a report that Claude Code is ready, as
+`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. When the `profile:` line says `clearsite.json is on <base>`, also send
+setup's outcome from the `setup outcome:` line, with the profile's `site`.
+
 Done when you know `<base>`, the profile, and whether the site has a preview per change.
 
 ## 2. Understand the request

@@ -59,8 +59,11 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
 
 - `requirements.sh [--site <url>] [--root <dir>]`: run in the checkout. One line per thing setup needs: the repo's
   own skills, the stack, GitHub, the profile, an open setup pull request, the automated check, a preview per change,
-  deploy after merge, squash merge, and each host. `ready`, `missing`, `repo-skills`, `unsupported`, `not-github`,
-  or `error`.
+  deploy after merge, squash merge, and each host. Then, except on `error`, a `setup outcome:` line for clearsite
+  (see `agent-reports.md`): `done`, `waiting`, `building`, `missing <item>...`, `stopped <why> [<skill>...]`, or
+  `none (...)`. `cloudflareBuilds` replaces `previewPerChange` and `deployAfterMerge` when neither the base branch's
+  latest commit nor any recent pull request has a `Workers Builds:` run. `ready`, `missing`, `repo-skills`,
+  `unsupported`, `not-github`, or `error`.
 - `checks.sh pr <number> [--wait]`: CI, the preview build, and the preview link for the pull request's head commit.
   `green`, `pending`, `no-link` (the preview built, but Cloudflare posted no link for it in 5 minutes: see
   `preview-link.md`), `red`, `merged`, `closed`, `timed-out`, or `error`.

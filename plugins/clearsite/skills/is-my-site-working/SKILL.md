@@ -11,8 +11,8 @@ remember.
 1. Call `is_site_working`. If the owner named a site, pass it as `site`; otherwise pass nothing.
 2. If the answer has `question: "Which site?"`, the owner chooses. Show them the `sites` list, ask only which one they
    mean, and wait for their reply. Then call `is_site_working` again with that site.
-3. Relay the answer. Start from the tool's `text`, and keep the result's `state`, its time (`at`), and `since`.
-   Each state means:
+3. Answer. In Claude chat apps the owner sees this answer as a card, so answer in a sentence or two. In a terminal
+   there is no card, so give the tool's `text` as written. Each `state` means:
    - `confirmed`: the page answered, and has answered every check since `since`.
    - `pending`: one check failed. That is not an outage yet; asking again checks once more.
    - `failed`: the site is down, since `since`.
