@@ -109,7 +109,7 @@ if [[ " ${rest[*]+"${rest[*]}"} " != *" --repo "* ]]; then
 fi
 load_profile "${rest[@]+"${rest[@]}"}"
 echo "github pull requests: yes ($repo, default branch $base)"
-missing=no gaps="" not_shown=no
+missing=no gaps="" not_shown=no deploy_shown=yes
 
 if [[ "$profile_found" == yes ]]; then
   echo "profile: clearsite.json is on $base"
@@ -195,7 +195,7 @@ case "$run" in
   "completed success") echo "deploy after merge: yes ($base ${base_sha:0:7}: $build_check succeeded)" ;;
   "missing -") echo "deploy after merge: no ($base ${base_sha:0:7} has no $build_check run)"; missing=yes gaps="$gaps deployAfterMerge" ;;
   completed*) echo "deploy after merge: no ($base ${base_sha:0:7}: $build_check ${run#completed })"; missing=yes gaps="$gaps deployAfterMerge" ;;
-  *) echo "deploy after merge: not shown yet ($base ${base_sha:0:7} is still building)"; not_shown=yes ;;
+  *) echo "deploy after merge: not shown yet ($base ${base_sha:0:7} is still building)"; not_shown=yes deploy_shown=no ;;
 esac
 # No Workers Builds run on the base head or on any recent pull request: the repo is not connected to Workers Builds.
 if [[ "$run" == "missing -" && "$pr_run" == no ]]; then
@@ -217,8 +217,11 @@ done
 
 if [[ -n "$gaps" ]]; then
   echo "setup outcome: missing${gaps}"
-elif [[ "$profile_found" == yes ]]; then
+elif [[ "$profile_found" == yes && "$deploy_shown" == yes ]]; then
   echo "setup outcome: done"
+elif [[ "$profile_found" == yes ]]; then
+  # Done is final in clearsite, so wait for the deploy before sending it.
+  echo "setup outcome: building"
 elif [[ -z "$open_setup" ]]; then
   echo "setup outcome: none (no setup pull request yet)"
 elif [[ "$not_shown" == yes ]]; then

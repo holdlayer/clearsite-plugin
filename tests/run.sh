@@ -291,6 +291,12 @@ requirements_cases() {
   has "setup outcome: done"
   last_is "RESULT: ready"
 
+  checkout wait https://github.com/o/s-wait.git
+  run "profile on main with its deploy still building is building, not done" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "deploy after merge: not shown yet (main 5656565 is still building)"
+  has "setup outcome: building"
+  last_is "RESULT: ready"
+
   checkout nocf https://github.com/o/s-nocf.git
   run "no Workers Builds run anywhere is Cloudflare builds not connected" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "deploy after merge: no (main 3434343 has no Workers Builds: site-c run)"

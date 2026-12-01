@@ -63,7 +63,7 @@ Any other error in either call: relay it and stop, because nothing is known abou
   build and deploy commands, root, previews on, Preview command) and name any that differ. Change nothing. If one
   differs, give the owner a note for Paul and stop. If all match, say it is already connected. Then check that the
   base branch's latest commit has a deploy check:
-  `gh api "repos/<owner>/<repo>/commits/<base>/check-runs" --jq '[.check_runs[] | select(.name == "Workers Builds: <worker>")] | length'`.
+  `gh api --paginate "repos/<owner>/<repo>/commits/<base>/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "Workers Builds: <worker>")] | length'`.
   More than 0: go to step 7. 0: no push has deployed since it was connected, so set-up-changes cannot see a deploy
   after a merge yet. Offer to start one with one empty commit on `<base>`, and ask for a yes to exactly that. After
   the yes, do step 5.3, then step 6.
@@ -135,13 +135,13 @@ connection.
    without touching this checkout's branch or files, and push it:
 
    ```
-   git fetch origin <base>
-   c="$(git commit-tree "origin/<base>^{tree}" -p "origin/<base>" -m "Start the first Workers Builds deploy")"
-   git push origin "$c:refs/heads/<base>"
-   echo "$c"
+   git fetch origin <base> &&
+     c="$(git commit-tree "origin/<base>^{tree}" -p "origin/<base>" -m "Start the first Workers Builds deploy")" &&
+     [ -n "${c}" ] && git push origin "${c}:refs/heads/<base>" && echo "${c}"
    ```
 
-   Keep the printed commit as `<commit>`. If the push is refused (a branch protection rule, a ruleset, no push
+   Keep the printed commit as `<commit>`. If `git fetch` or `git commit-tree` fails, relay its error and stop. If
+   the push is refused (a branch protection rule, a ruleset, no push
    access, or `<base>` moved on), change nothing else and do not retry. Tell the owner the connection is done, and
    that the next change merged into `<base>` starts the first deploy, which set-up-changes will then see. Go to
    step 7 without step 6.

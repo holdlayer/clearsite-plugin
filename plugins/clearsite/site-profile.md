@@ -62,7 +62,8 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
   deploy after merge, squash merge, and each host. Then, except on `error`, a `setup outcome:` line for clearsite
   (see `agent-reports.md`): `done`, `waiting`, `building`, `missing <item>...`, `stopped <why> [<skill>...]`, or
   `none (...)`. `cloudflareBuilds` replaces `previewPerChange` and `deployAfterMerge` when neither the base branch's
-  latest commit nor any recent pull request has a `Workers Builds:` run. `ready`, `missing`, `repo-skills`,
+  latest commit nor any recent pull request has a `Workers Builds:` run. With the profile on the base branch, `done` waits
+  for the base branch's deploy: until it shows, the line says `building`. `ready`, `missing`, `repo-skills`,
   `unsupported`, `not-github`, or `error`.
 - `checks.sh pr <number> [--wait]`: CI, the preview build, and the preview link for the pull request's head commit.
   `green`, `pending`, `no-link` (the preview built, but Cloudflare posted no link for it in 5 minutes: see

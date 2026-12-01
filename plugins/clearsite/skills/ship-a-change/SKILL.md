@@ -35,6 +35,11 @@ in Claude Code.
 
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/requirements.sh"`
 
+Once the script has run with any result but `error`, and before anything below, send clearsite a report that Claude
+Code is ready, as `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Keep the `setup outcome:` line. When the `profile:`
+line says `clearsite.json is on <base>` and you refuse or stop anywhere in this step, first send setup's outcome from
+that line, with the profile's `site`.
+
 - `RESULT: repo-skills`: the repo has its own workflow. If the `repo skills:` line lists a `ship` skill, follow it
   instead and stop here. If it lists only others (make-change, change, undo, revert), tell the owner their repo has
   its own way to make changes but none to ship them, give the note under "When a part needs Paul", and stop.
@@ -72,9 +77,6 @@ change stays as it is (nothing went live), and give the note under "When a part 
 
 For "Already merged", the change is already in: ignore the `deploy after merge` and `squash merge` lines, and go on.
 
-Once the script has run with any result but `error`, send clearsite a report that Claude Code is ready, as
-`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Keep its `setup outcome:` line for step 2.
-
 Done when you know `<base>`, the profile (or that this is the setup pull request), and that the site can ship.
 
 ## 2. Find the pull request
@@ -89,21 +91,21 @@ and pick it the same way.
 Read its state and latest commit:
 `gh api repos/<owner>/<repo>/pulls/<number> --jq '.state, .merged, .base.ref, .head.sha, .title'`
 
-- Merged: the owner pressed Merge themselves. Go to "Already merged".
-- Closed and not merged: say the change was closed, so there is nothing to ship, and stop.
-- Its base is not `<base>`: refuse. It would not go live.
-
-The latest commit is H. Every gate below is about H, and only H is merged.
-
-**Setup pull request.** On every path, including "Already merged", read its files:
+**Setup pull request.** On every path, including "Already merged", read its files right away:
 `gh api "repos/<owner>/<repo>/pulls/<number>/files" --jq '[.[] | "\(.status) \(.filename) \(.previous_filename // "")"]'`.
 It is the setup pull request only when this prints exactly `["added clearsite.json "]`: one new file, not a rename of
 another. When step 1 found no profile on `<base>`, this must be the setup pull request. If it is not, refuse as a
 protected file (gate 4).
 
-When it is not the setup pull request and step 1 found the profile on `<base>`, send setup's outcome from step 1's
-`setup outcome:` line, as `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. For the setup pull request, step 7 sends it
-instead, once.
+Before acting on the state below: when it is not the setup pull request and step 1 found the profile on `<base>`,
+send setup's outcome from step 1's `setup outcome:` line, as `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. For
+the setup pull request, step 7 sends it instead, once.
+
+- Merged: the owner pressed Merge themselves. Go to "Already merged".
+- Closed and not merged: say the change was closed, so there is nothing to ship, and stop.
+- Its base is not `<base>`: refuse. It would not go live.
+
+The latest commit is H. Every gate below is about H, and only H is merged.
 
 For the setup pull request, read the profile from H:
 `gh api "repos/<owner>/<repo>/contents/clearsite.json?ref=<H>" -H 'Accept: application/vnd.github.raw'`. This is the
