@@ -8,7 +8,7 @@ clearsite, so "is my site working?" reaches clearsite without naming it.
 Plugins need a paid plan (Pro, Max, Ultra, Team, or Enterprise).
 
 1. Open Customize in the left sidebar, then the Plugins tab.
-2. Choose Add, then Add marketplace, and enter `paulschick/clearsite-plugin`.
+2. Choose Add, then Add marketplace, and enter `holdlayer/clearsite-plugin`.
 3. Add the `clearsite` plugin.
 4. On the plugin's Connectors tab, add and connect `clearsite`, and sign in.
 5. Skills need Settings > Capabilities > "Code execution and file creation" (or "Create and edit files") turned on.
@@ -18,7 +18,7 @@ The plugin then works in chat on the web, the desktop app, and the mobile apps, 
 ## Claude Code
 
 ```
-/plugin marketplace add paulschick/clearsite-plugin
+/plugin marketplace add holdlayer/clearsite-plugin
 /plugin install clearsite@clearsite
 ```
 

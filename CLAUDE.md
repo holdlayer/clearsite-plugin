@@ -4,7 +4,7 @@ The Claude plugin marketplace for clearsite (claude.ai, the desktop and mobile a
 pages, built for AI-skilled non-coders. The plugin holds generic skills and the connector URL. It must never hold
 secrets, because owners install it from this repo.
 
-The product, decisions, and layout live in the private service repo, `paulschick/clearsite`: see
+The product, decisions, and layout live in the private service repo, `holdlayer/clearsite`: see
 `docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site`, `is-my-site-working`, `set-up-changes`,
 `make-a-change`, `ship-a-change`, `undo-a-change`, and `connect-workers-builds`. `README.md` lists what an owner's repo needs and the domains a
 cloud session must allow.
