@@ -2,7 +2,7 @@
   "mcpServers": {
     "clearsite": {
       "type": "http",
-      "url": "https://clearsite.paul-schick.com/mcp"
+      "url": "https://clearsite.holdlayer.com/mcp"
     }
   }
 }

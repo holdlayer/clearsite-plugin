@@ -19,7 +19,7 @@ rather than only remembering it yourself, is what lets clearsite check the site 
 3. If the answer has `refused`, tell the owner why in the tool's words and ask for the address again.
 4. Offer only the `thingsToTry` the tool returned; they are the only actions clearsite has.
 5. If the owner asks to remove a saved site, no tool does that. Tell them to open
-   https://clearsite.paul-schick.com/app, sign in, and use Remove beside the site under Saved sites. Removing deletes its
+   https://clearsite.holdlayer.com/app, sign in, and use Remove beside the site under Saved sites. Removing deletes its
    past check results.
 
 Done when the owner has heard the result state and its time, or the refusal.
