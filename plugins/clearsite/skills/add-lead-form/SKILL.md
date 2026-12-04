@@ -104,9 +104,6 @@ Pipe it on stdin, so wrangler does not prompt for it:
 - Previews: `printf '%s' '<address>' | npx wrangler preview base-config secret put LEAD_TO --worker-name <worker>`
   (`--name` there would be a preview's name, not the Worker's)
 
-If Cloudflare refuses the production secret because the Worker has no script yet, go on: set it in step 7, right
-after the deploy and before the live test.
-
 ## 5. The pull request
 
 This skill carries its own steps here instead of `make-a-change`, because the form changes the wrangler config and
@@ -144,10 +141,6 @@ Done when `lead-form.sh` printed `lead-form`, the checks are green, and you look
 
 Make a test code of six capital letters and digits: `LC_ALL=C tr -dc 'A-Z0-9' </dev/urandom | head -c 6`.
 
-Start reading the Worker's log before the owner sends:
-`npx wrangler tail <worker> --format json --search '"op":"lead"' > /tmp/clearsite-lead-tail.json`, in the
-background. Stop it when the owner answers.
-
 Give the owner the preview link to the form's page with `?cs_test=<code>` added, and ask them to fill in the form
 there, send it, and say whether an email titled "New lead from <page> [test <code>]" arrived at the address that
 receives leads (owner step 3).
@@ -158,21 +151,25 @@ Record what they said as a comment on the pull request, in these words only:
 
 - **Arrived:** report as `make-a-change` step 7 does, and say the test arrived. End with exactly: "Say ship it when
   you're happy, or tell me what to change."
-- **Did not arrive:** read the lines with `"op":"lead"` in the log file, and do not offer to ship.
-  - `sent`: Cloudflare sent it, so ask the owner to look in the spam folder.
-  - `send-failed` with `E_RECIPIENT_PLAN_RESTRICTED`: the address is not verified. Go back to step 3.
-  - `send-failed` with `NO_RECIPIENT`: the preview has no address. Run step 4's preview line again, push an empty
-    commit (`git commit --allow-empty -m "Rebuild the preview"`), wait for the preview again, and repeat this step.
-  - `send-failed` with another code, `invalid`, `rate-limited`, or no line at all: say the test did not get through,
-    and give the note with the outcome and code.
+- **Did not arrive:** do not offer to ship. You cannot read the preview's log (`wrangler tail` does not work before
+  the form's Worker is deployed, the `wrangler login` cannot read saved logs, and a preview's lines do not show in
+  the Worker's Observability view). Instead, send one test to the preview yourself with a new code, and read where
+  it sends you back:
+  `curl -s -o /dev/null -w '%{redirect_url}\n' -X POST <preview link>/api/lead --form-string name='Test lead' --form-string contact='Test from your agent' --form-string page=<the form's page> --form-string cs_test=<new code>`
+  - Ends in `lead=sent`: Cloudflare accepted it. Ask the owner to look for both test emails in the spam folder. If
+    neither is there, give the note under "When a part needs Paul".
+  - Ends in `lead=error`: sending failed. Check the address is verified (step 3's `list`); if not, go back to step
+    3. If it is, run step 4's preview line again, push an empty commit (`git commit --allow-empty -m "Rebuild the
+    preview"`), wait for the preview as in step 5, and repeat this step. Still `error`: give the note.
+  - Ends in `lead=busy`: too many tests in a minute. Wait a minute and send it again.
+  - Anything else: say the test did not get through, and give the note with what it printed.
 
 ## 7. Ship, then the live test
 
 Shipping is the `ship-a-change` skill, after the owner's "ship it". It recognizes this pull request by its files
 (`lead-form.sh`) and runs every other gate as usual.
 
-After `ship-a-change` reports the change live (and after setting the production secret now, if step 4 could not),
-send one test lead to the live form yourself, with a new code:
+After `ship-a-change` reports the change live, send one test lead to the live form yourself, with a new code:
 
 `curl -s -o /dev/null -w '%{redirect_url}\n' -X POST <site>/api/lead --form-string name='Test lead' --form-string contact='Test from your agent' --form-string message='Sent by your agent to check the live form.' --form-string page=<the form's page> --form-string cs_test=<new code>`
 
