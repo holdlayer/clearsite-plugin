@@ -59,7 +59,8 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
 
 - `requirements.sh [--site <url>] [--root <dir>]`: run in the checkout. One line per thing setup needs: the repo's
   own skills, the stack, GitHub, the profile, an open setup pull request, the automated check, a preview per change,
-  deploy after merge, squash merge, and each host. Then, except on `error`, a `setup outcome:` line for clearsite
+  deploy after merge, squash merge, and each host. The stack is `astro-static` only with `assets` in the wrangler
+  config and no `main`, or `main` exactly `worker/index.ts` (the lead form below). Then, except on `error`, a `setup outcome:` line for clearsite
   (see `agent-reports.md`): `done`, `waiting`, `building`, `missing <item>...`, `stopped <why> [<skill>...]`, or
   `none (...)`. `cloudflareBuilds` replaces `previewPerChange` and `deployAfterMerge` when neither the base branch's
   latest commit nor any recent pull request has a `Workers Builds:` run. With the profile on the base branch, `done` waits
@@ -80,3 +81,47 @@ because every preview gets a new host.
 
 `--wait` polls for up to 9 minutes, so one run fits in a 10-minute foreground command. Every GitHub call is REST
 through `gh api`.
+
+## Templates
+
+`templates/` holds files a skill copies into the site's `root`, at the same paths.
+
+### lead-form
+
+The site's own lead form: it posts to a Worker in the owner's Cloudflare account, which emails the lead through
+Cloudflare Email Sending. The template holds no secret and no address.
+
+| File | What it is |
+|---|---|
+| `src/lib/lead.ts` | The lead shape (name, phone or email, message, page, UTM, time, test code), `parseLead`, `emailFor`, and `turnstileMode`. |
+| `src/lib/lead.test.ts` | Its vitest tests. Left out when the site has no vitest. |
+| `src/lib/lead-config.ts` | `LEAD_FROM`, `PRODUCTION_HOST`, and `TURNSTILE_SITE_KEY`, empty in the template. The skill fills `LEAD_FROM` and `PRODUCTION_HOST` (the host of the profile's `site`). An empty `TURNSTILE_SITE_KEY` turns Turnstile off. |
+| `src/components/LeadForm.astro` | The form, with the prop `contact`: the phone number or email the error text gives the visitor. |
+| `worker/index.ts` | The Worker. It answers only `/api/lead`; every other path is the static site. |
+| `wrangler-fragment.jsonc` | Not copied: the keys the skill merges into the wrangler config. |
+
+What the form does:
+
+- Fields `name`, `contact` (both required), and `message`; an off-screen honeypot field `website`; hidden `page` (the
+  path the visitor is on), `cs_test`, and the five `utm_` fields, filled from the page's query.
+- A post goes through the rate limit, the honeypot, the required fields, Turnstile when it is on, then one send to
+  the Worker secret `LEAD_TO`. The visitor comes back to the same page with `?lead=sent`, `error`, `busy`, or
+  `invalid`, and the form shows the matching line. A honeypot post is told `sent`.
+- The email's subject is `New lead from <page>`, plus ` [test <code>]` when `cs_test` is 6 capital letters or digits.
+  It never holds an answer.
+- Worker log lines are JSON with `op: "lead"` and an `outcome`: `sent` (with the message id), `honeypot`,
+  `invalid`, `rate-limited`, `turnstile-failed`, `config` (Turnstile half set), or `send-failed` (with its error
+  code, such as `NO_RECIPIENT` or `E_RECIPIENT_PLAN_RESTRICTED`). They carry the test code, never a field the
+  visitor typed or the recipient.
+- Turnstile: the widget shows only when `TURNSTILE_SITE_KEY` is set and the page's host is `PRODUCTION_HOST`. The
+  Worker checks a token only when the key and the Worker secret `TURNSTILE_SECRET` are both set. With exactly one
+  of them it sends without checking, and on `PRODUCTION_HOST` logs `config`. Previews get no secret, so Turnstile is
+  off there. Another host the production Worker answers on (its `workers.dev` address, or the other of `www` and
+  the bare domain) shows no widget, so with Turnstile on its posts end as `turnstile-failed`.
+
+The fragment adds `main` (`worker/index.ts`), `assets.binding` (`ASSETS`) and `assets.run_worker_first`
+(`["/api/*"]`), `send_email` (`EMAIL`), and `ratelimits` (`LEAD_LIMIT`, 5 per 60 seconds), and repeats `send_email`
+and `ratelimits` under `previews`, because previews do not inherit bindings. Its two `namespace_id` values,
+`PRODUCTION_NAMESPACE_ID` and `PREVIEW_NAMESPACE_ID`, are placeholders: a `namespace_id` is one counter for the whole
+Cloudflare account, so the skill writes a new random number for each. `wrangler deploy --dry-run` does not catch a
+placeholder left in.

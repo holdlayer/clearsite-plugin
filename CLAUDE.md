@@ -18,6 +18,7 @@ plugins/clearsite/
   .mcp.json          # connector URL only, no secrets
   skills/            # owner skills; later: ask, follow a brief
   scripts/           # bash scripts the skills call through ${CLAUDE_PLUGIN_ROOT}/scripts
+  templates/         # files a skill copies into an owner's repo, such as lead-form/
   site-profile.md    # the clearsite.json shape and what each script prints
 tests/               # script tests and fixtures, outside the plugin so owners do not install them
 ```

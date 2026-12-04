@@ -1,0 +1,15 @@
+// Merged into the site's wrangler config; not copied into the site. Each key goes in at the top level of the
+// config, except "assets", whose keys join the existing "assets", and "previews", whose keys join the existing
+// "previews". Previews do not inherit bindings, so send_email and ratelimits appear twice.
+// A namespace_id is one counter for the whole Cloudflare account: give production and previews each a new
+// random number, never one another site in the account uses. period is 10 or 60, the only values Cloudflare accepts.
+{
+  "main": "worker/index.ts",
+  "assets": { "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "send_email": [{ "name": "EMAIL" }],
+  "ratelimits": [{ "name": "LEAD_LIMIT", "namespace_id": "PRODUCTION_NAMESPACE_ID", "simple": { "limit": 5, "period": 60 } }],
+  "previews": {
+    "send_email": [{ "name": "EMAIL" }],
+    "ratelimits": [{ "name": "LEAD_LIMIT", "namespace_id": "PREVIEW_NAMESPACE_ID", "simple": { "limit": 5, "period": 60 } }]
+  }
+}

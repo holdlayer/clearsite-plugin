@@ -81,16 +81,20 @@ for f in "$root"/wrangler.{jsonc,json,toml}; do [[ -f "$f" ]] && { wrangler="$f"
 if [[ "$wrangler" == *.toml ]]; then
   config="$(sed -E 's/(^|[[:space:]])#.*$//' "$wrangler")"
   grep -Eq '^\[assets\]|^assets[[:space:]]*=' <<<"$config" || unsupported "${wrangler#./} has no assets"
-  grep -Eq '^main[[:space:]]*=' <<<"$config" && unsupported "${wrangler#./} runs a Worker script (main)"
+  mains="$(grep -E '^main[[:space:]]*=' <<<"$config" | sed -E "s/[[:space:]]+//g; s/'/\"/g" || true)"
   wrangler_name="$(sed -nE "s/^name[[:space:]]*=[[:space:]]*[\"']([^\"']+)[\"'].*/\\1/p" <<<"$config" | head -1)"
 else
   config="$(sed -E 's#/\*.*\*/##g; s#(^|[[:space:]])//.*$##' "$wrangler")"
   grep -Eq '"assets"[[:space:]]*:' <<<"$config" || unsupported "${wrangler#./} has no assets"
-  grep -Eq '"main"[[:space:]]*:' <<<"$config" && unsupported "${wrangler#./} runs a Worker script (main)"
+  mains="$(grep -oE '"main"[[:space:]]*:[[:space:]]*("[^"]*"|[^,}[:space:]]*)' <<<"$config" | sed -E 's/[[:space:]]+//g; s/^"main":/main=/' || true)"
   # A trailing comma breaks jq, so fall back to a line match.
   wrangler_name="$(jq -r '.name // empty' <<<"$config" 2>/dev/null)" \
     || wrangler_name="$(sed -nE 's/^[[:space:]]*"name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' <<<"$config" | head -1)"
 fi
+# The lead form template's Worker is the one script clearsite supports, and only beside the static assets.
+while read -r m; do
+  [[ -z "$m" || "$m" == 'main="worker/index.ts"' ]] || unsupported "${wrangler#./} runs a Worker script (main)"
+done <<<"$mains"
 echo "stack: astro-static (${wrangler#./})"
 
 not_github() {

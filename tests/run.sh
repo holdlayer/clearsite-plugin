@@ -249,7 +249,10 @@ requirements_cases() {
     "server adapter|export default defineConfig({ adapter: cloudflare() });|astro.config.mjs|stack: not supported (astro.config.mjs renders pages on a server)" \
     "server output|export default defineConfig({ output: 'server' });|astro.config.mjs|stack: not supported (astro.config.mjs renders pages on a server)" \
     "Worker script|{ \"name\": \"site-c\", \"main\": \"src/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
-    "no assets|{ \"name\": \"site-c\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)"; do
+    "no assets|{ \"name\": \"site-c\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)" \
+    "template Worker path written another way|{ \"name\": \"site-c\", \"main\": \"./worker/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
+    "template Worker and another one in an env|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\", \"assets\": {}, \"env\": { \"x\": { \"main\": \"src/x.ts\" } } }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
+    "template Worker without assets|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)"; do
     IFS='|' read -r label content file line <<<"$c"
     checkout stack https://github.com/o/s.git
     printf '%s\n' "$content" > "$co/$file"
@@ -258,6 +261,29 @@ requirements_cases() {
     has "setup outcome: stopped notAstroStatic"
     last_is "RESULT: unsupported"
   done
+
+  checkout toml https://github.com/o/s.git
+  rm "$co/wrangler.jsonc"
+  printf '%s\n' "name = 'site-c'" "main = 'src/index.ts'" '[assets]' 'directory = "dist"' > "$co/wrangler.toml"
+  run "unsupported stack: another Worker script (wrangler.toml)" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "stack: not supported (wrangler.toml runs a Worker script (main))"
+  last_is "RESULT: unsupported"
+
+  checkout lead https://github.com/o/s.git
+  grep '"main"' "$repo_root/plugins/clearsite/templates/lead-form/wrangler-fragment.jsonc" > "$work/main-line"
+  printf '%s\n' '{' '  "name": "site-c",' "$(sed 's/,*$/,/' "$work/main-line")" '  "assets": {' '    "directory": "dist",' '    "binding": "ASSETS",' \
+    '    "run_worker_first": ["/api/*"]' '  },' '  "send_email": [{ "name": "EMAIL" }],' '  "previews": { "send_email": [{ "name": "EMAIL" }] }' '}' > "$co/wrangler.jsonc"
+  run "the lead form template's Worker script" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "stack: astro-static (wrangler.jsonc)"
+  has "worker: site-c"
+  last_is "RESULT: ready"
+
+  checkout leadtoml https://github.com/o/s.git
+  rm "$co/wrangler.jsonc"
+  printf '%s\n' "name = 'site-c'" "main = 'worker/index.ts' # the lead form" '[assets]' 'directory = "dist"' 'binding = "ASSETS"' > "$co/wrangler.toml"
+  run "the lead form template's Worker script (wrangler.toml)" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  has "stack: astro-static (wrangler.toml)"
+  last_is "RESULT: ready"
 
   checkout html https://github.com/o/s.git
   rm "$co/package.json"
