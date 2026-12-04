@@ -40,13 +40,17 @@ Then run `/mcp`, pick `clearsite`, and sign in.
   to the default branch deploys and each other branch gets a preview ("connect Cloudflare"). It needs the Cloudflare
   plugin signed in to your account, and reuses your account's build token. It starts the first deploy by pushing one
   empty commit to the default branch, after your yes.
+- `add-lead-form`: adds a form to one page that emails each lead to you, sent by Cloudflare Email Sending in your
+  own Cloudflare account, and has you send one test lead on its preview ("add a contact form"). It runs only in
+  Claude Code on your own computer, because it signs in to Cloudflare with `wrangler login` in your browser, which a
+  cloud session cannot do.
 
 The four change skills support one stack for now: an Astro site built to static files and deployed by Cloudflare
 Workers Builds. Shipping happens in Claude Code, on your computer or in a cloud session. "Ship it" in chat links to the
 pull request instead. If your repo has its own skill for a workflow in `.claude/skills/` (such as `change`, `ship`, or
 `undo`), the clearsite skill follows it instead.
 
-`set-up-changes`, `make-a-change`, and `ship-a-change` also tell clearsite how far your setup has got, so it can show
+`set-up-changes`, `make-a-change`, `ship-a-change`, and `add-lead-form` also tell clearsite how far your setup has got, so it can show
 your progress when you ask: that Claude Code is ready, how setup ended, and that a change went live. They send only
 your site's address and fixed choices, never your words or your site's code (`plugins/clearsite/agent-reports.md`).
 

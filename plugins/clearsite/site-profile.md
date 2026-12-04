@@ -72,6 +72,12 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
 - `checks.sh deploy <sha> [--wait]`: the production build of a commit. `deployed`, `failed`, `pending`,
   `timed-out`, or `error`.
 - `protected.sh <number>`: the changed files and the protected ones among them. `clear`, `protected`, or `error`.
+- `lead-form.sh <number>`: whether the pull request is the lead form pull request, by its exact file set: every
+  file under `templates/lead-form/src/` and `templates/lead-form/worker/` added (the test file may be absent), the
+  wrangler config modified, one page under `src/pages/` modified or added, and `clearsite.json` modified only to add
+  `worker/` and `src/lib/lead.ts` to `protected` (compared with the profile where the pull request began, so it
+  still matches once merged). Paths are under the profile's `root`; no rename and nothing else. `lead-form` (ship
+  then skips `protected.sh`), `not-lead-form`, or `error`.
 - `screenshots.sh <base-url> <out-dir> <page>...`: phone and desktop screenshots and text per page. `saved`,
   `unreachable`, or `error`.
 
@@ -84,7 +90,8 @@ through `gh api`.
 
 ## Templates
 
-`templates/` holds files a skill copies into the site's `root`, at the same paths.
+`templates/` holds files a skill copies into the site's `root`, at the same paths. The `add-lead-form` skill copies
+`lead-form/`.
 
 ### lead-form
 

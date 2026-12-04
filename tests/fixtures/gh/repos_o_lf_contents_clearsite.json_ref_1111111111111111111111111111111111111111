@@ -1,0 +1,25 @@
+{
+  "stack": "astro-static",
+  "site": "https://example.com",
+  "base": "main",
+  "root": ".",
+  "commands": [
+    "npm run check"
+  ],
+  "ciChecks": [
+    "check"
+  ],
+  "worker": "site-c",
+  "pages": [
+    "/",
+    "/contact"
+  ],
+  "protected": [
+    ".github/",
+    "package-lock.json",
+    "wrangler.jsonc",
+    "clearsite.json",
+    "worker/",
+    "src/lib/lead.ts"
+  ]
+}

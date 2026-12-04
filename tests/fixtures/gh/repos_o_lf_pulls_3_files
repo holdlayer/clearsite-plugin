@@ -1,0 +1,38 @@
+[
+  {
+    "filename": "src/components/LeadForm.astro",
+    "status": "added"
+  },
+  {
+    "filename": "src/lib/lead-config.ts",
+    "status": "added"
+  },
+  {
+    "filename": "src/lib/lead.test.ts",
+    "status": "added"
+  },
+  {
+    "filename": "src/lib/lead.ts",
+    "status": "added"
+  },
+  {
+    "filename": "worker/index.ts",
+    "status": "added"
+  },
+  {
+    "filename": "wrangler.jsonc",
+    "status": "modified"
+  },
+  {
+    "filename": "src/pages/contact.astro",
+    "status": "modified"
+  },
+  {
+    "filename": "clearsite.json",
+    "status": "modified"
+  },
+  {
+    "filename": "README.md",
+    "status": "modified"
+  }
+]

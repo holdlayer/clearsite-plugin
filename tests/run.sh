@@ -187,6 +187,43 @@ checks_cases() {
   last_is "RESULT: error"
 }
 
+lead_form_cases() {
+  local lf="$scripts/lead-form.sh" c
+  for c in "1|the exact set|lead form: yes|RESULT: lead-form" \
+    "2|the exact set without the test file|lead form: yes|RESULT: lead-form" \
+    "3|one extra file|lead form: no (README.md is not part of the lead form)|RESULT: not-lead-form" \
+    "4|a template file modified, not added|lead form: no (src/lib/lead.ts is modified, not added)|RESULT: not-lead-form" \
+    "5|a rename|lead form: no (src/pages/kontakt.astro was renamed to src/pages/contact.astro)|RESULT: not-lead-form" \
+    "6|the wrangler config missing|lead form: no (the wrangler config is not changed)|RESULT: not-lead-form" \
+    "7|two pages|lead form: no (2 pages changed, not one)|RESULT: not-lead-form" \
+    "8|clearsite.json removes a protected entry|lead form: no (clearsite.json changes more than adding worker/ and src/lib/lead.ts to protected)|RESULT: not-lead-form" \
+    "9|clearsite.json changes another field|lead form: no (clearsite.json changes more than adding worker/ and src/lib/lead.ts to protected)|RESULT: not-lead-form"; do
+    IFS='|' read -r n label line result <<<"$c"
+    run "lead form: $label" "$shell" "$lf" "$n" --repo o/lf
+    has "$line"
+    last_is "$result"
+  done
+  has "head commit: 9999999999999999999999999999999999999999"
+
+  run "lead form: app in a subfolder" "$shell" "$lf" 1 --repo o/lfsub
+  has "changed files: site/src/components/LeadForm.astro site/src/lib/lead-config.ts site/src/lib/lead.test.ts site/src/lib/lead.ts site/worker/index.ts site/wrangler.jsonc site/src/pages/contact.astro clearsite.json"
+  last_is "RESULT: lead-form"
+
+  run "lead form: files outside the profile's root" "$shell" "$lf" 2 --repo o/lfsub
+  has "lead form: no (src/components/LeadForm.astro is not part of the lead form)"
+  last_is "RESULT: not-lead-form"
+
+  run "lead form: merged, so the default branch already holds its profile" "$shell" "$lf" 1 --repo o/lfm
+  last_is "RESULT: lead-form"
+
+  run "lead form: no profile where the pull request began" "$shell" "$lf" 11 --repo o/lf
+  has "lead form: no (there was no clearsite.json where this pull request began)"
+  last_is "RESULT: not-lead-form"
+
+  run "lead form: no pull request number" "$shell" "$lf" --repo o/lf
+  last_is "RESULT: error"
+}
+
 checkout() {
   local dir="$work/co/$1" remote="$2"
   rm -rf "$dir"
@@ -436,6 +473,7 @@ for shell in "${shells[@]}"; do
   parser_cases
   matcher_cases
   checks_cases
+  lead_form_cases
   shots="$work/out/$(basename "$shell")"
   screenshot_cases
   requirements_cases

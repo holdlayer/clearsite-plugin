@@ -1,7 +1,7 @@
 # Reports to clearsite
 
-clearsite's `agent_report` tool moves the owner's onboarding progress. The set-up-changes, make-a-change, and
-ship-a-change skills send a report at the points their steps name, and nowhere else.
+clearsite's `agent_report` tool moves the owner's onboarding progress. The set-up-changes, make-a-change,
+ship-a-change, and add-lead-form skills send a report at the points their steps name, and nowhere else.
 
 Every report:
 
