@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stands in for npx wrangler in turnstile.sh cases. FAKE_SECRETS picks the answer to secret list.
+echo "$*" >> "${GH_LOG:-/dev/null}"
+case "${FAKE_SECRETS:-}" in
+  lead) printf '%s\n' '[' '  {' '    "name": "LEAD_TO",' '    "type": "secret_text"' '  }' ']' ;;
+  both) echo '[{"name":"LEAD_TO","type":"secret_text"},{"name":"TURNSTILE_SECRET","type":"secret_text"}]' ;;
+  missing)
+    printf '\033[31mX \033[41;31m[\033[41;97mERROR\033[41;31m]\033[0m \033[1mWorker "%s" not found.\033[0m\n' "${4:-}" >&2
+    exit 1
+    ;;
+  garbage) echo 'Not JSON' ;;
+esac

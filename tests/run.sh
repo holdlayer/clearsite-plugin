@@ -224,6 +224,45 @@ lead_form_cases() {
   last_is "RESULT: error"
 }
 
+turnstile_cases() {
+  local ts="$scripts/turnstile.sh" dir="$work/ts" c
+  rm -rf "$dir"
+  mkdir -p "$dir/site/src/lib"
+  git init -q "$dir"
+  ts_commit() {
+    printf '%s\n' "export const LEAD_FROM = 'leads@leads.example.com';" "$1" > "$dir/site/src/lib/lead-config.ts"
+    git -C "$dir" add -A && git -C "$dir" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
+    git -C "$dir" update-ref refs/remotes/origin/main HEAD
+  }
+  for c in "empty key, no secret|export const TURNSTILE_SITE_KEY = '';|lead|turnstile: off|RESULT: off" \
+    "key and secret|export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';|both|turnstile: on|RESULT: on" \
+    "key without secret|export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';|lead|turnstile: half (the site key is set, the secret is missing)|RESULT: half" \
+    "secret without key|export const TURNSTILE_SITE_KEY = '';|both|turnstile: half (the secret is set, the site key is missing)|RESULT: half" \
+    "key line in another form|export const TURNSTILE_SITE_KEY = \"1x00000000000000000000AA\";|both|site/src/lib/lead-config.ts on origin/main has no single TURNSTILE_SITE_KEY line in the template's form.|RESULT: error" \
+    "no such Worker|export const TURNSTILE_SITE_KEY = '';|missing|wrangler secret list failed: X [ERROR] Worker \"site-c\" not found.|RESULT: error" \
+    "wrangler prints no list|export const TURNSTILE_SITE_KEY = '';|garbage|wrangler secret list printed something other than a list of secrets.|RESULT: error"; do
+    IFS='|' read -r label content secrets line result <<<"$c"
+    ts_commit "$content"
+    run "turnstile: $label" env FAKE_SECRETS="$secrets" CLEARSITE_WRANGLER="$tests/bin/fake-wrangler" "$shell" -c 'cd "$1" && "$2" "$3" site site-c main' - "$dir" "$shell" "$ts"
+    has "$line"
+    last_is "$result"
+    [[ "$label" != "empty key, no secret" ]] || { has "site key: empty on main"; has "secret: not set"; }
+  done
+  if grep -Fxq -- "secret list --name site-c --format json" "$GH_LOG"; then pass; else fail "secret list not called with --name"; fi
+
+  ts_commit "export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';"
+  run "turnstile: the key is read from origin, not the working tree" env FAKE_SECRETS=lead CLEARSITE_WRANGLER="$tests/bin/fake-wrangler" "$shell" -c 'cd "$1" && echo "export const TURNSTILE_SITE_KEY = '"''"';" > site/src/lib/lead-config.ts && "$2" "$3" site site-c main' - "$dir" "$shell" "$ts"
+  has "site key: set on main (1x00000000000000000000AA)"
+  last_is "RESULT: half"
+
+  run "turnstile: no form on the base" "$shell" -c 'cd "$1" && "$2" "$3" other site-c main' - "$dir" "$shell" "$ts"
+  has "other/src/lib/lead-config.ts is not on origin/main, so the site has no lead form there."
+  last_is "RESULT: error"
+
+  run "turnstile: no arguments" "$shell" "$ts"
+  last_is "RESULT: error"
+}
+
 checkout() {
   local dir="$work/co/$1" remote="$2"
   rm -rf "$dir"
@@ -474,6 +513,7 @@ for shell in "${shells[@]}"; do
   matcher_cases
   checks_cases
   lead_form_cases
+  turnstile_cases
   shots="$work/out/$(basename "$shell")"
   screenshot_cases
   requirements_cases

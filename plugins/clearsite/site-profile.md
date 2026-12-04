@@ -78,6 +78,10 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
   `worker/` and `src/lib/lead.ts` to `protected` (compared with the profile where the pull request began, so it
   still matches once merged). Paths are under the profile's `root`; no rename and nothing else. `lead-form` (ship
   then skips `protected.sh`), `not-lead-form`, or `error`.
+- `turnstile.sh <root> <worker> <base>`: run in the checkout after `git fetch origin <base>`. Whether the lead
+  form's Turnstile is on in production: the site key is what `<root>/src/lib/lead-config.ts` holds on
+  `origin/<base>`, and the secret is whether `wrangler secret list --name <worker>` shows `TURNSTILE_SECRET` (names
+  only). A `turnstile:` line names the missing part when exactly one is set. `on`, `off`, `half`, or `error`.
 - `screenshots.sh <base-url> <out-dir> <page>...`: phone and desktop screenshots and text per page. `saved`,
   `unreachable`, or `error`.
 
