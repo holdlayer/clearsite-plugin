@@ -247,7 +247,8 @@ the widget's page (Rotate Secret Key), and ask for the Site Key.
 ### T3. The key goes live first
 
 Make the change with `make-a-change`: in `<root>/src/lib/lead-config.ts`, set `TURNSTILE_SITE_KEY` to the Site Key,
-and change nothing else. The file is not protected, so this is a normal change. The preview shows no check (it runs
+and change nothing else. Keep its `: string` (add it when the line has none: without it, a set key fails the
+site's type check). The file is not protected, so this is a normal change. The preview shows no check (it runs
 only on `<PRODUCTION_HOST>`): say so when you report the preview. Ship it with `ship-a-change` after the owner's
 "ship it".
 

@@ -20,10 +20,10 @@ prefix=""
 config="${prefix}src/lib/lead-config.ts"
 
 text="$(git show "origin/$base:$config" 2>/dev/null)" || fail "$config is not on origin/$base, so the site has no lead form there."
-pattern="^export const TURNSTILE_SITE_KEY = '([^']*)';[[:space:]]*\$"
+pattern="^export const TURNSTILE_SITE_KEY(: string)? = '([^']*)';[[:space:]]*\$"
 [[ "$(grep -cE "$pattern" <<<"$text" || true)" == 1 ]] \
   || fail "$config on origin/$base has no single TURNSTILE_SITE_KEY line in the template's form."
-key="$(sed -nE "s/$pattern/\\1/p" <<<"$text")"
+key="$(sed -nE "s/$pattern/\\2/p" <<<"$text")"
 
 err="$(mktemp)"
 trap 'rm -f "$err"' EXIT

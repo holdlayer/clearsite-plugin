@@ -236,6 +236,7 @@ turnstile_cases() {
   }
   for c in "empty key, no secret|export const TURNSTILE_SITE_KEY = '';|lead|turnstile: off|RESULT: off" \
     "key and secret|export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';|both|turnstile: on|RESULT: on" \
+    "key typed string, as the template has it|export const TURNSTILE_SITE_KEY: string = '1x00000000000000000000AA';|both|site key: set on main (1x00000000000000000000AA)|RESULT: on" \
     "key without secret|export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';|lead|turnstile: half (the site key is set, the secret is missing)|RESULT: half" \
     "secret without key|export const TURNSTILE_SITE_KEY = '';|both|turnstile: half (the secret is set, the site key is missing)|RESULT: half" \
     "key line in another form|export const TURNSTILE_SITE_KEY = \"1x00000000000000000000AA\";|both|site/src/lib/lead-config.ts on origin/main has no single TURNSTILE_SITE_KEY line in the template's form.|RESULT: error" \
@@ -481,6 +482,10 @@ static_cases() {
   name="no GraphQL, gh pr, gh repo view, or gh auth status"
   out="$(grep -rnE 'gh (pr|repo view|auth)|graphql' "$scripts" | grep -vE '^[^:]+:[0-9]+: *#' || true)"
   if [[ -z "$out" ]]; then pass; else fail "forbidden gh call"; fi
+
+  name="template site key typed string, so a set key still passes astro check"
+  out="$(grep -n TURNSTILE_SITE_KEY "$repo_root/plugins/clearsite/templates/lead-form/src/lib/lead-config.ts")"
+  if grep -Fq "export const TURNSTILE_SITE_KEY: string = '';" <<<"$out"; then pass; else fail "the key's literal type breaks the form's comparison"; fi
 
   name="typable ASCII only"
   out="$(cd "$repo_root" && LC_ALL=C grep -rnI --exclude-dir=.git '[^ -~	]' . || true)"

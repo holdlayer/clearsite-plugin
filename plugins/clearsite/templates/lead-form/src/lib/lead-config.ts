@@ -3,4 +3,5 @@ export const LEAD_FROM = '';
 // The host of the live site, such as example.com. Only this host shows the Turnstile widget.
 export const PRODUCTION_HOST = '';
 // The Turnstile widget's site key (public). Empty turns Turnstile off.
-export const TURNSTILE_SITE_KEY = '';
+// Typed string: as a literal type, a set key fails the form's comparison with '' in astro check.
+export const TURNSTILE_SITE_KEY: string = '';
