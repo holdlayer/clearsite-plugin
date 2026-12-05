@@ -1,6 +1,7 @@
 # Reports to clearsite
 
-clearsite's `agent_report` tool moves the owner's onboarding progress. The set-up-changes, make-a-change,
+clearsite's `agent_report` tool moves the owner's onboarding progress and tells clearsite the site's repo and
+Worker. The set-up-changes, make-a-change,
 ship-a-change, and add-lead-form skills send a report at the points their steps name, and nowhere else.
 
 Every report:
@@ -34,3 +35,16 @@ the live site address setup found or the owner gave. When no address is known, s
 ## A change went live
 
 `{ "fact": "changeLive", "site": "<site>" }`, with the profile's `site`.
+
+## The site profile
+
+After a pull request merges, read the profile from the base branch, never from a pull request's branch:
+`git fetch origin <base>`, then `git show origin/<base>:clearsite.json | jq -c '{site, worker}'`. Send
+
+`{ "fact": "siteProfile", "site": "<site>", "repo": "<owner>/<repo>", "worker": "<worker>" }`
+
+with the profile's `site` and `worker`, and the repo as the `github pull requests:` line of `requirements.sh` names
+it. When the base branch has no `clearsite.json`, or it has no `site` or `worker`, send nothing.
+
+The answer names the repo and Worker clearsite recorded, and may ask whether a different repo in Workers Builds is
+intended. Do not relay it, as with every report: clearsite shows that question on the site's card.

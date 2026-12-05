@@ -218,8 +218,8 @@ Done when the pull request is merged and you have M.
 
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" deploy <M> --wait`
 
-Once the result is final (after the reruns and the later deploy below), first send clearsite one report, as
-`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Never wait on it.
+Once the result is final (after the reruns and the later deploy below), first send clearsite the reports below, as
+`${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Never wait on them.
 
 - The setup pull request: on `deployed`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/requirements.sh"` again (with the
   same `--repo` as step 1, if any) and send setup's outcome from its `setup outcome:` line. On `failed`, or
@@ -227,6 +227,10 @@ Once the result is final (after the reruns and the later deploy below), first se
   ["deployAfterMerge"] }`. On `error`, send nothing.
 - Any other pull request: on `deployed`, send that a change went live. Skip it when, in "Already merged",
   `protected.sh` printed `RESULT: protected`.
+
+Then, on every result, the site profile. The pull request is merged, so read it from `<base>` after a new fetch, as
+`agent-reports.md` says, and send
+`{ "fact": "siteProfile", "site": "<site>", "repo": "<owner>/<repo>", "worker": "<worker>" }`.
 
 Then act on the result:
 

@@ -162,6 +162,11 @@ First run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/requirements.sh" --site <the prof
 `--root` or `--repo` as before), and send setup's outcome from its `setup outcome:` line as
 `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. Relay any new `cannot reach host:` line as step 1 says.
 
+When its `profile:` line says `clearsite.json is on <base>`, the setup pull request shipped while step 4 waited.
+Then also send the site profile, read from `origin/<base>` as `agent-reports.md` says:
+`{ "fact": "siteProfile", "site": "<site>", "repo": "<owner>/<repo>", "worker": "<worker>" }`. Otherwise send
+nothing for it here: the `ship-a-change` skill sends it when it ships this pull request.
+
 Then send the owner:
 
 - each requirement in plain words, as step 1 says
