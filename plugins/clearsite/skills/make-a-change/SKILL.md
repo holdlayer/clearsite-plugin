@@ -60,6 +60,7 @@ Done when you know `<base>`, the profile, and whether the site has a preview per
   it in the `notes` file in the same pull request as one short plain line. If the file does not exist, create it
   with the heading `# Preferences and business rules`. If the rule changes what the site shows today, apply it to
   the site in the same pull request. A rule that changes nothing visible is a pull request with only the notes line.
+- When the change touches the lead form, read `${CLAUDE_PLUGIN_ROOT}/lead-shape.md` first and follow it.
 - Never guess a fact about the business: a price, a tax rate, an address, a phone number, hours, a name. If the
   request needs one you do not have, ask for it.
 - Besides a missing fact, ask a question only when two readings of the request would look different on the site.
