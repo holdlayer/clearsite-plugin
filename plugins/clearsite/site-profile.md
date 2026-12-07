@@ -60,7 +60,7 @@ Each script's last line is `RESULT: <word>`. Run them with `bash "${CLAUDE_PLUGI
 - `requirements.sh [--site <url>] [--root <dir>]`: run in the checkout. One line per thing setup needs: the repo's
   own skills, the stack, GitHub, the profile, an open setup pull request, the automated check, a preview per change,
   deploy after merge, squash merge, and each host. The stack is `astro-static` only with `assets` in the wrangler
-  config and no `main`, or `main` exactly `worker/index.ts` (the pilot's lead form Worker). Then, except on `error`, a `setup outcome:` line for clearsite
+  config and no `main`. Then, except on `error`, a `setup outcome:` line for clearsite
   (see `agent-reports.md`): `done`, `waiting`, `building`, `missing <item>...`, `stopped <why> [<skill>...]`, or
   `none (...)`. `cloudflareBuilds` replaces `previewPerChange` and `deployAfterMerge` when neither the base branch's
   latest commit nor any recent pull request has a `Workers Builds:` run. With the profile on the base branch, `done` waits

@@ -28,8 +28,7 @@ Read these, and stop at the first that fails:
   Take `<owner>/<repo>` from `git remote get-url origin`. Not on GitHub: say Workers Builds is connected here only for
   GitHub repos, and stop.
 - The wrangler config at the folder that holds `package.json` (`<root>`, `.` for the repo root): `wrangler.jsonc`,
-  `wrangler.json`, or `wrangler.toml`. Read its `name` as `<worker>`. It needs `assets`, and no `main` other than
-  the lead form's `worker/index.ts`. If not, say clearsite supports Astro sites served as static files by Cloudflare
+  `wrangler.json`, or `wrangler.toml`. Read its `name` as `<worker>`. It needs `assets`, and no `main`. If not, say clearsite supports Astro sites served as static files by Cloudflare
   Workers today, and stop.
 - With the default Preview command, `npx wrangler preview`, the config needs a `"previews": {}` block (`[previews]` in
   `wrangler.toml`), and must not set `workers_dev` to false. If either is wrong, say the wrangler config is a setup file only Paul changes, give the

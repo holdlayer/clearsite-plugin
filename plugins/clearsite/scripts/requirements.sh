@@ -91,9 +91,8 @@ else
   wrangler_name="$(jq -r '.name // empty' <<<"$config" 2>/dev/null)" \
     || wrangler_name="$(sed -nE 's/^[[:space:]]*"name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' <<<"$config" | head -1)"
 fi
-# The lead form template's Worker is the one script clearsite supports, and only beside the static assets.
 while read -r m; do
-  [[ -z "$m" || "$m" == 'main="worker/index.ts"' ]] || unsupported "${wrangler#./} runs a Worker script (main)"
+  [[ -z "$m" ]] || unsupported "${wrangler#./} runs a Worker script (main)"
 done <<<"$mains"
 echo "stack: astro-static (${wrangler#./})"
 

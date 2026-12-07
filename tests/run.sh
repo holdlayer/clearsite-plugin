@@ -250,9 +250,8 @@ requirements_cases() {
     "server output|export default defineConfig({ output: 'server' });|astro.config.mjs|stack: not supported (astro.config.mjs renders pages on a server)" \
     "Worker script|{ \"name\": \"site-c\", \"main\": \"src/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
     "no assets|{ \"name\": \"site-c\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)" \
-    "the pilot's Worker path written another way|{ \"name\": \"site-c\", \"main\": \"./worker/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
-    "the pilot's Worker and another one in an env|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\", \"assets\": {}, \"env\": { \"x\": { \"main\": \"src/x.ts\" } } }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
-    "the pilot's Worker without assets|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)"; do
+    "the retired lead form's Worker beside assets|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
+    "a Worker script only in an env|{ \"name\": \"site-c\", \"assets\": {}, \"env\": { \"x\": { \"main\": \"src/x.ts\" } } }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))"; do
     IFS='|' read -r label content file line <<<"$c"
     checkout stack https://github.com/o/s.git
     printf '%s\n' "$content" > "$co/$file"
@@ -268,21 +267,6 @@ requirements_cases() {
   run "unsupported stack: another Worker script (wrangler.toml)" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "stack: not supported (wrangler.toml runs a Worker script (main))"
   last_is "RESULT: unsupported"
-
-  checkout lead https://github.com/o/s.git
-  printf '%s\n' '{' '  "name": "site-c",' '  "main": "worker/index.ts",' '  "assets": {' '    "directory": "dist",' '    "binding": "ASSETS",' \
-    '    "run_worker_first": ["/api/*"]' '  },' '  "send_email": [{ "name": "EMAIL" }],' '  "previews": { "send_email": [{ "name": "EMAIL" }] }' '}' > "$co/wrangler.jsonc"
-  run "the pilot's lead form Worker script" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
-  has "stack: astro-static (wrangler.jsonc)"
-  has "worker: site-c"
-  last_is "RESULT: ready"
-
-  checkout leadtoml https://github.com/o/s.git
-  rm "$co/wrangler.jsonc"
-  printf '%s\n' "name = 'site-c'" "main = 'worker/index.ts' # the lead form" '[assets]' 'directory = "dist"' 'binding = "ASSETS"' > "$co/wrangler.toml"
-  run "the pilot's lead form Worker script (wrangler.toml)" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
-  has "stack: astro-static (wrangler.toml)"
-  last_is "RESULT: ready"
 
   checkout html https://github.com/o/s.git
   rm "$co/package.json"
