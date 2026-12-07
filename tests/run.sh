@@ -187,83 +187,6 @@ checks_cases() {
   last_is "RESULT: error"
 }
 
-lead_form_cases() {
-  local lf="$scripts/lead-form.sh" c
-  for c in "1|the exact set|lead form: yes|RESULT: lead-form" \
-    "2|the exact set without the test file|lead form: yes|RESULT: lead-form" \
-    "3|one extra file|lead form: no (README.md is not part of the lead form)|RESULT: not-lead-form" \
-    "4|a template file modified, not added|lead form: no (src/lib/lead.ts is modified, not added)|RESULT: not-lead-form" \
-    "5|a rename|lead form: no (src/pages/kontakt.astro was renamed to src/pages/contact.astro)|RESULT: not-lead-form" \
-    "6|the wrangler config missing|lead form: no (the wrangler config is not changed)|RESULT: not-lead-form" \
-    "7|two pages|lead form: no (2 pages changed, not one)|RESULT: not-lead-form" \
-    "8|clearsite.json removes a protected entry|lead form: no (clearsite.json changes more than adding worker/ and src/lib/lead.ts to protected)|RESULT: not-lead-form" \
-    "9|clearsite.json changes another field|lead form: no (clearsite.json changes more than adding worker/ and src/lib/lead.ts to protected)|RESULT: not-lead-form"; do
-    IFS='|' read -r n label line result <<<"$c"
-    run "lead form: $label" "$shell" "$lf" "$n" --repo o/lf
-    has "$line"
-    last_is "$result"
-  done
-  has "head commit: 9999999999999999999999999999999999999999"
-
-  run "lead form: app in a subfolder" "$shell" "$lf" 1 --repo o/lfsub
-  has "changed files: site/src/components/LeadForm.astro site/src/lib/lead-config.ts site/src/lib/lead.test.ts site/src/lib/lead.ts site/worker/index.ts site/wrangler.jsonc site/src/pages/contact.astro clearsite.json"
-  last_is "RESULT: lead-form"
-
-  run "lead form: files outside the profile's root" "$shell" "$lf" 2 --repo o/lfsub
-  has "lead form: no (src/components/LeadForm.astro is not part of the lead form)"
-  last_is "RESULT: not-lead-form"
-
-  run "lead form: merged, so the default branch already holds its profile" "$shell" "$lf" 1 --repo o/lfm
-  last_is "RESULT: lead-form"
-
-  run "lead form: no profile where the pull request began" "$shell" "$lf" 11 --repo o/lf
-  has "lead form: no (there was no clearsite.json where this pull request began)"
-  last_is "RESULT: not-lead-form"
-
-  run "lead form: no pull request number" "$shell" "$lf" --repo o/lf
-  last_is "RESULT: error"
-}
-
-turnstile_cases() {
-  local ts="$scripts/turnstile.sh" dir="$work/ts" c
-  rm -rf "$dir"
-  mkdir -p "$dir/site/src/lib"
-  git init -q "$dir"
-  ts_commit() {
-    printf '%s\n' "export const LEAD_FROM = 'leads@leads.example.com';" "$1" > "$dir/site/src/lib/lead-config.ts"
-    git -C "$dir" add -A && git -C "$dir" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x
-    git -C "$dir" update-ref refs/remotes/origin/main HEAD
-  }
-  for c in "empty key, no secret|export const TURNSTILE_SITE_KEY = '';|lead|turnstile: off|RESULT: off" \
-    "key and secret|export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';|both|turnstile: on|RESULT: on" \
-    "key typed string, as the template has it|export const TURNSTILE_SITE_KEY: string = '1x00000000000000000000AA';|both|site key: set on main (1x00000000000000000000AA)|RESULT: on" \
-    "key without secret|export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';|lead|turnstile: half (the site key is set, the secret is missing)|RESULT: half" \
-    "secret without key|export const TURNSTILE_SITE_KEY = '';|both|turnstile: half (the secret is set, the site key is missing)|RESULT: half" \
-    "key line in another form|export const TURNSTILE_SITE_KEY = \"1x00000000000000000000AA\";|both|site/src/lib/lead-config.ts on origin/main has no single TURNSTILE_SITE_KEY line in the template's form.|RESULT: error" \
-    "no such Worker|export const TURNSTILE_SITE_KEY = '';|missing|wrangler secret list failed: X [ERROR] Worker \"site-c\" not found.|RESULT: error" \
-    "wrangler prints no list|export const TURNSTILE_SITE_KEY = '';|garbage|wrangler secret list printed something other than a list of secrets.|RESULT: error"; do
-    IFS='|' read -r label content secrets line result <<<"$c"
-    ts_commit "$content"
-    run "turnstile: $label" env FAKE_SECRETS="$secrets" CLEARSITE_WRANGLER="$tests/bin/fake-wrangler" "$shell" -c 'cd "$1" && "$2" "$3" site site-c main' - "$dir" "$shell" "$ts"
-    has "$line"
-    last_is "$result"
-    [[ "$label" != "empty key, no secret" ]] || { has "site key: empty on main"; has "secret: not set"; }
-  done
-  if grep -Fxq -- "secret list --name site-c --format json" "$GH_LOG"; then pass; else fail "secret list not called with --name"; fi
-
-  ts_commit "export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';"
-  run "turnstile: the key is read from origin, not the working tree" env FAKE_SECRETS=lead CLEARSITE_WRANGLER="$tests/bin/fake-wrangler" "$shell" -c 'cd "$1" && echo "export const TURNSTILE_SITE_KEY = '"''"';" > site/src/lib/lead-config.ts && "$2" "$3" site site-c main' - "$dir" "$shell" "$ts"
-  has "site key: set on main (1x00000000000000000000AA)"
-  last_is "RESULT: half"
-
-  run "turnstile: no form on the base" "$shell" -c 'cd "$1" && "$2" "$3" other site-c main' - "$dir" "$shell" "$ts"
-  has "other/src/lib/lead-config.ts is not on origin/main, so the site has no lead form there."
-  last_is "RESULT: error"
-
-  run "turnstile: no arguments" "$shell" "$ts"
-  last_is "RESULT: error"
-}
-
 checkout() {
   local dir="$work/co/$1" remote="$2"
   rm -rf "$dir"
@@ -327,9 +250,9 @@ requirements_cases() {
     "server output|export default defineConfig({ output: 'server' });|astro.config.mjs|stack: not supported (astro.config.mjs renders pages on a server)" \
     "Worker script|{ \"name\": \"site-c\", \"main\": \"src/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
     "no assets|{ \"name\": \"site-c\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)" \
-    "template Worker path written another way|{ \"name\": \"site-c\", \"main\": \"./worker/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
-    "template Worker and another one in an env|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\", \"assets\": {}, \"env\": { \"x\": { \"main\": \"src/x.ts\" } } }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
-    "template Worker without assets|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)"; do
+    "the pilot's Worker path written another way|{ \"name\": \"site-c\", \"main\": \"./worker/index.ts\", \"assets\": {} }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
+    "the pilot's Worker and another one in an env|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\", \"assets\": {}, \"env\": { \"x\": { \"main\": \"src/x.ts\" } } }|wrangler.jsonc|stack: not supported (wrangler.jsonc runs a Worker script (main))" \
+    "the pilot's Worker without assets|{ \"name\": \"site-c\", \"main\": \"worker/index.ts\" }|wrangler.jsonc|stack: not supported (wrangler.jsonc has no assets)"; do
     IFS='|' read -r label content file line <<<"$c"
     checkout stack https://github.com/o/s.git
     printf '%s\n' "$content" > "$co/$file"
@@ -347,10 +270,9 @@ requirements_cases() {
   last_is "RESULT: unsupported"
 
   checkout lead https://github.com/o/s.git
-  grep '"main"' "$repo_root/plugins/clearsite/templates/lead-form/wrangler-fragment.jsonc" > "$work/main-line"
-  printf '%s\n' '{' '  "name": "site-c",' "$(sed 's/,*$/,/' "$work/main-line")" '  "assets": {' '    "directory": "dist",' '    "binding": "ASSETS",' \
+  printf '%s\n' '{' '  "name": "site-c",' '  "main": "worker/index.ts",' '  "assets": {' '    "directory": "dist",' '    "binding": "ASSETS",' \
     '    "run_worker_first": ["/api/*"]' '  },' '  "send_email": [{ "name": "EMAIL" }],' '  "previews": { "send_email": [{ "name": "EMAIL" }] }' '}' > "$co/wrangler.jsonc"
-  run "the lead form template's Worker script" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  run "the pilot's lead form Worker script" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "stack: astro-static (wrangler.jsonc)"
   has "worker: site-c"
   last_is "RESULT: ready"
@@ -358,7 +280,7 @@ requirements_cases() {
   checkout leadtoml https://github.com/o/s.git
   rm "$co/wrangler.jsonc"
   printf '%s\n' "name = 'site-c'" "main = 'worker/index.ts' # the lead form" '[assets]' 'directory = "dist"' 'binding = "ASSETS"' > "$co/wrangler.toml"
-  run "the lead form template's Worker script (wrangler.toml)" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
+  run "the pilot's lead form Worker script (wrangler.toml)" "${offline[@]}" "$shell" -c 'cd "$1" && "$2" "$3"' - "$co" "$shell" "$req"
   has "stack: astro-static (wrangler.toml)"
   last_is "RESULT: ready"
 
@@ -483,10 +405,6 @@ static_cases() {
   out="$(grep -rnE 'gh (pr|repo view|auth)|graphql' "$scripts" | grep -vE '^[^:]+:[0-9]+: *#' || true)"
   if [[ -z "$out" ]]; then pass; else fail "forbidden gh call"; fi
 
-  name="template site key typed string, so a set key still passes astro check"
-  out="$(grep -n TURNSTILE_SITE_KEY "$repo_root/plugins/clearsite/templates/lead-form/src/lib/lead-config.ts")"
-  if grep -Fq "export const TURNSTILE_SITE_KEY: string = '';" <<<"$out"; then pass; else fail "the key's literal type breaks the form's comparison"; fi
-
   name="typable ASCII only"
   out="$(cd "$repo_root" && LC_ALL=C grep -rnI --exclude-dir=.git '[^ -~	]' . || true)"
   if [[ -z "$out" ]]; then pass; else fail "non-ASCII characters"; fi
@@ -517,8 +435,6 @@ for shell in "${shells[@]}"; do
   parser_cases
   matcher_cases
   checks_cases
-  lead_form_cases
-  turnstile_cases
   shots="$work/out/$(basename "$shell")"
   screenshot_cases
   requirements_cases

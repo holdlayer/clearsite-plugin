@@ -6,7 +6,7 @@ secrets, because owners install it from this repo.
 
 The product, decisions, and layout live in the private service repo, `holdlayer/clearsite`: see
 `docs/product-summary.md` and `docs/repos.md` there. Today the plugin holds the connector URL and the owner skills `name-a-site`, `is-my-site-working`, `set-up-changes`,
-`make-a-change`, `ship-a-change`, `undo-a-change`, `connect-workers-builds`, and `add-lead-form`. `README.md` lists what an owner's repo needs and the domains a
+`make-a-change`, `ship-a-change`, `undo-a-change`, and `connect-workers-builds`. `README.md` lists what an owner's repo needs and the domains a
 cloud session must allow.
 
 Layout:
@@ -18,7 +18,6 @@ plugins/clearsite/
   .mcp.json          # connector URL only, no secrets
   skills/            # owner skills; later: ask, follow a brief
   scripts/           # bash scripts the skills call through ${CLAUDE_PLUGIN_ROOT}/scripts
-  templates/         # files a skill copies into an owner's repo, such as lead-form/
   site-profile.md    # the clearsite.json shape and what each script prints
 tests/               # script tests and fixtures, outside the plugin so owners do not install them
 ```

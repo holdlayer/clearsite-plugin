@@ -107,11 +107,6 @@ the setup pull request, step 7 sends it instead, once.
 
 The latest commit is H. Every gate below is about H, and only H is merged.
 
-**Lead form pull request.** When it is not the setup pull request, run
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/lead-form.sh" <number>` on every path, including "Already merged". It is the
-lead form pull request (made by the `add-lead-form` skill) only when this prints `RESULT: lead-form` and a
-`head commit:` line equal to H. Any other result means it is an ordinary change: go on as written.
-
 For the setup pull request, read the profile from H:
 `gh api "repos/<owner>/<repo>/contents/clearsite.json?ref=<H>" -H 'Accept: application/vnd.github.raw'`. This is the
 one case where a gate reads the profile from the pull request. Add `--worker <worker>` and one `--check <name>` per
@@ -166,9 +161,8 @@ Its `head commit:` line must equal H. If it differs, the head moved: go back to 
 request. On `RESULT: protected`, refuse: the change touches a file that needs Paul. Name the listed files to the
 owner in plain words, and give the note under "When a part needs Paul". Paul changes such a file himself; this
 change can ship only once it no longer touches it, so offer to make it again without that part. For the setup pull request, skip the script:
-the gate passes because `clearsite.json` is its only file and `<base>` has none (step 2). For the lead form pull
-request, skip the script too: it changes the wrangler config and `clearsite.json` on purpose, and the gate passes
-because step 2's `lead-form.sh` matched H's exact file set. Every other pull request runs `protected.sh`.
+the gate passes because `clearsite.json` is its only file and `<base>` has none (step 2). Every other pull request
+runs `protected.sh`.
 
 **Gate 5, you looked at H's preview.** You viewed screenshots of H's preview at both widths in this conversation. If
 not, take them now:
@@ -309,9 +303,8 @@ When the owner pressed Merge themselves, or asks "is it live?" about a merged pu
    pull request" says.
 2. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" pr <number>` (no `--wait`). Each `check <name>:` line that is not
    `completed success` was red, or not finished, when the change merged. Tell the owner which, in plain words: the
-   change went in without that check passing. Unless it was the setup pull request or the lead form pull
-   request (step 2), also run `protected.sh <number>`; a `RESULT: protected` means it changed a file that needs
-   Paul, so give the note.
+   change went in without that check passing. Unless it was the setup pull request, also run `protected.sh <number>`;
+   a `RESULT: protected` means it changed a file that needs Paul, so give the note.
 3. Go on with step 7 for M, then steps 8 to 10.
 
 ## When a part needs Paul
