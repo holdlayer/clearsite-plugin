@@ -66,7 +66,7 @@ Two lines change what comes next. The first wins when both appear:
 
 - `profile: clearsite.json is on <base>`: the site is already set up. Report the requirements, give the note under
   "When something is missing" for any `no`, and open nothing. A change to the profile is a change to a protected
-  file, so it needs Paul.
+  file, so it needs the site's maintainer.
 - `setup pull request: #<n> is open`: a setup pull request already exists. Read its profile with
   `gh api "repos/<owner>/<repo>/contents/clearsite.json?ref=<its branch>" -H 'Accept: application/vnd.github.raw'`,
   check its `site` against saved sites as step 2's `site` field says, save the site in clearsite as the end of step
@@ -97,7 +97,7 @@ Propose each field from the repo, as `site-profile.md` describes it:
   checks and the agent. Then each of these that is present: the package manifest and lockfiles, Node version files
   (`.nvmrc`, `.node-version`, `.tool-versions`), the Astro, TypeScript, and test configs, the wrangler config,
   `public/_headers`, `public/_redirects`, and `scripts/`. Paths are relative to the repo root. Say these are the
-  site's setup and build files, which only Paul changes.
+  site's setup and build files, which only the site's maintainer changes.
 
 Ask the owner to confirm or correct the list, and end your turn there. Wait for their answer, even when the owner
 cannot reply in this run: the request to set up the site is not a yes to this list. If they give a live site address
@@ -180,8 +180,8 @@ When the `setup outcome:` line names `cloudflareBuilds`, the site has no Workers
 owner's own Cloudflare account. Setup itself changes nothing there.
 
 Say what still works: a change is still a pull request with local checks, with a preview only if the site has one.
-Say that ship and undo will refuse until it is fixed. Then say: "This part needs Paul, who looks after the site's
-setup. clearsite can't send him a request yet." Give a short note the owner can copy to him: what they asked for,
+Say that ship and undo will refuse until it is fixed. Then say: "This part needs the person who looks after the site's
+setup." If that is the person you are working for, say what is missing instead of a note. Otherwise give a short note the owner can copy to them: what they asked for,
 what is missing (the requirement, or the file that must change), and the pull request link. An unreachable host needs
 no note, because the owner allows the domain.
 

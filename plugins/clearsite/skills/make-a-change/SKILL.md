@@ -7,7 +7,7 @@ description: Makes a change to the owner's site and gives them a checked preview
 
 You take the owner's request to a checked preview. The owner sees only plain words: what the site will look like
 and do. Never show them commands, commit IDs, branch names, or file paths. Links to the pull request and the preview
-are fine, and the note for Paul may name a file. You never merge here. Shipping is the `ship-a-change` skill.
+are fine, and the note for the site's maintainer may name a file. You never merge here. Shipping is the `ship-a-change` skill.
 
 Run in the site's checkout, from the repo root. The scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts/`. Run each with
 `bash` in the foreground with a 10-minute timeout, never in the background. Every script ends with `RESULT: <word>`.
@@ -29,7 +29,7 @@ Code is ready, as `${CLAUDE_PLUGIN_ROOT}/agent-reports.md` says. When the `profi
 
 - `RESULT: repo-skills`: the repo has its own workflow. If the `repo skills:` line lists a `make-change` or `change`
   skill, follow it instead and stop here. If it lists only a ship, undo, or revert skill, tell the owner their repo
-  has its own way to ship changes but none to make them, give the note under "When a part needs Paul", and stop.
+  has its own way to ship changes but none to make them, give the note under "When a part needs the site's maintainer", and stop.
 - `RESULT: unsupported`: relay the `stack:` line in plain words and stop.
 - `RESULT: not-github`: when `git remote -v` shows an SSH alias for GitHub (a host such as `github-work`), run the
   script again with `--repo <owner>/<name>`. Otherwise say every change is a GitHub pull request, so the site's repo
@@ -67,7 +67,7 @@ Done when you know `<base>`, the profile, and whether the site has a preview per
   Ask one question that names both readings, and wait. A clear request gets no question.
 - Compare what the change needs with the profile's `protected` list. An entry ending in `/` covers everything below
   it. A request that needs a protected file is split: do the part that needs no protected file as its own change,
-  and give the note under "When a part needs Paul" for the rest. If nothing is left without a protected file, give
+  and give the note under "When a part needs the site's maintainer" for the rest. If nothing is left without a protected file, give
   only the note and open nothing.
 
 Done when you can say in one sentence what visitors will see differently.
@@ -103,7 +103,7 @@ Done when every command passes. If one fails, fix the cause and run them all aga
 4. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/protected.sh" <number>` must print `RESULT: clear`. On `RESULT: protected`,
    put each listed file back as it is on the base branch (`git checkout origin/<base> -- <file>`), or delete it if
    this change added it. Run the `commands` again, commit, push, and run `protected.sh` again. If the change cannot
-   work without that file, give the note under "When a part needs Paul".
+   work without that file, give the note under "When a part needs the site's maintainer".
 
 Run this step again after every push in this skill. Done when the pull request is open, its latest commit is
 pushed, and `protected.sh` printed `clear`.
@@ -122,16 +122,16 @@ command again.
 - `RESULT: red`, a CI check failed: read why with
   `gh api "repos/<owner>/<repo>/actions/runs?head_sha=<head commit>"`, then that run's jobs and logs. Fix the cause,
   run the `commands`, and go to step 4. If the same check fails on `<base>` too, the change did not cause it: give
-  the note under "When a part needs Paul".
+  the note under "When a part needs the site's maintainer".
 - `RESULT: red`, only the `Workers Builds:` check failed: the change built in CI, so the cause is usually Cloudflare's
   settings. Retry once with an empty commit, `git commit --allow-empty -m "Retry the preview build"`, then
   `git push`, and wait again. If it fails again, tell the owner the preview is stuck and give the note under "When a
-  part needs Paul".
+  part needs the site's maintainer".
 - `RESULT: no-link`: the preview built, but Cloudflare has not posted its link. Follow
   `${CLAUDE_PLUGIN_ROOT}/preview-link.md`. With a link, go to step 6 and use it as the preview.
 - `RESULT: timed-out`: look at the check lines. A check that still says `missing -` never started: the profile names
   a check this site does not run, or the build never starts. Say the checks could not run and give the note under
-  "When a part needs Paul". Otherwise run the same command once more. If it times out again, tell the owner the
+  "When a part needs the site's maintainer". Otherwise run the same command once more. If it times out again, tell the owner the
   build is slow and offer to check again later.
 - `RESULT: closed`: the pull request was closed. Say so, and offer to start the change again.
 - `RESULT: merged`: it already shipped. A new request is a new change.
@@ -192,12 +192,13 @@ When the owner asks for more changes after a report ("make it bigger"), it is th
 When step 1 says the site gives no preview for each change, run steps 2 to 4, then skip steps 5 to 7. Tell the owner
 the change passed the site's checks before it was pushed, that this site has no preview for each change, so there
 is nothing to look at before it goes live, and that ship and undo will not work until it has one. Give the pull
-request link and the note under "When a part needs Paul", with what is missing. Do not say "ship it".
+request link and the note under "When a part needs the site's maintainer", with what is missing. Do not say "ship it".
 
-## When a part needs Paul
+## When a part needs the site's maintainer
 
-Say: "This part needs Paul, who looks after the site's setup. clearsite can't send him a request yet." Then give a
-short note the owner can copy to him:
+Say: "This part needs the person who looks after the site's setup." If that is the person you are working
+for, name the files or the stuck part and say they change it themselves, in a pull request of its own, then ask
+again; give no note. Otherwise give a short note the owner can copy to them:
 
 - what they asked for, in their words
 - what must change: the file, for a protected file, or what is stuck

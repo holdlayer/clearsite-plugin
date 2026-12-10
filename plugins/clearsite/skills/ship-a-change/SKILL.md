@@ -12,7 +12,7 @@ admin override, no merge of another commit, no push to `<base>`, and no edit to 
 
 The owner sees only plain words: what is live, what is not, and what they need to do. Never show them commands,
 commit IDs, branch names, or file paths. Links to the pull request, the preview, and the live site are fine, and the
-note for Paul may name a file.
+note for the site's maintainer may name a file.
 
 Run in the site's checkout, from the repo root. The scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts/`. Run each with
 `bash` in the foreground with a 10-minute timeout, never in the background. Every script ends with `RESULT: <word>`.
@@ -26,7 +26,7 @@ A change is approved only in Claude Code or by the owner pressing Merge. Before 
 `echo "${CLAUDE_CODE_ENTRYPOINT:-none}"` on its own, and read its output before the next command. When it contains `cowork` (a claude.ai chat or Cowork), when you have no
 shell, or when there is no checkout of the site's repo that this session started in, do not ship and run nothing
 below. Never clone the repo to ship from it. Say shipping happens in Claude Code on the site's repo, which checks
-the change first (its checks, its preview, and the files only Paul changes) and puts it live only when all pass, and
+the change first (its checks, its preview, and the files only the site's maintainer changes) and puts it live only when all pass, and
 give the pull request link if this conversation has it. Never tell the owner to press Merge. If they ask about it,
 say it is their own choice, and it puts the change live with none of those checks; then they can ask "is it live?"
 in Claude Code.
@@ -42,7 +42,7 @@ that line, with the profile's `site`.
 
 - `RESULT: repo-skills`: the repo has its own workflow. If the `repo skills:` line lists a `ship` skill, follow it
   instead and stop here. If it lists only others (make-change, change, undo, revert), tell the owner their repo has
-  its own way to make changes but none to ship them, give the note under "When a part needs Paul", and stop.
+  its own way to make changes but none to ship them, give the note under "When a part needs the site's maintainer", and stop.
 - `RESULT: unsupported`: relay the `stack:` line in plain words and stop.
 - `RESULT: not-github`: when `git remote -v` shows an SSH alias for GitHub (a host such as `github-work`), run the
   script again with `--repo <owner>/<name>`. Otherwise say shipping merges a GitHub pull request, so the site's repo
@@ -62,7 +62,7 @@ The `github pull requests:` line names `<base>`. Then the profile:
   with the `set-up-changes` skill, and stop.
 
 Then three lines must say the site can ship. If one does not, refuse: name what is missing in plain words, say the
-change stays as it is (nothing went live), and give the note under "When a part needs Paul".
+change stays as it is (nothing went live), and give the note under "When a part needs the site's maintainer".
 
 - `squash merge: no`: the repo's settings do not allow a squash merge, which ship uses so each change is one step to
   undo.
@@ -151,15 +151,15 @@ Its `head commit:` line must equal H. If it differs, the head moved: go back to 
   `${CLAUDE_PLUGIN_ROOT}/preview-link.md`. A link it finds is H's preview, and the gate passes. Without one, refuse.
 - `RESULT: timed-out`: run the command once more. If it still is not green, refuse. When the `Workers Builds:` check
   says `missing -` or is not finished, or the `preview link:` line is `pending`, the preview does not show the latest
-  version, so nobody has seen what would go live: give the note under "When a part needs Paul" (the preview is
+  version, so nobody has seen what would go live: give the note under "When a part needs the site's maintainer" (the preview is
   stuck). When only a CI check is unfinished, say the checks are slow and offer to try again later. Never take an
   older preview, or one built from the branch name, as H's.
 - `RESULT: merged`: go to "Already merged". `RESULT: closed`: as in step 2.
 
 **Gate 4, no protected file.** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/protected.sh" <number>` must print
 `RESULT: clear` and a `head commit:` line equal to H. It reads the protected list from `<base>`, never from the pull
-request. On `RESULT: protected`, refuse: the change touches a file that needs Paul. Name the listed files to the
-owner in plain words, and give the note under "When a part needs Paul". Paul changes such a file himself; this
+request. On `RESULT: protected`, refuse: the change touches a file that needs the site's maintainer. Name the listed files to the
+owner in plain words, and give the note under "When a part needs the site's maintainer". The site's maintainer changes such a file in a pull request of its own; this
 change can ship only once it no longer touches it, so offer to make it again without that part. For the setup pull request, skip the script:
 the gate passes because `clearsite.json` is its only file and `<base>` has none (step 2). Every other pull request
 runs `protected.sh`.
@@ -237,7 +237,7 @@ Then act on the result:
   base branch replaced this deploy: wait for the deploy of the base branch's latest commit instead
   (`gh api repos/<owner>/<repo>/commits/<base> --jq .sha`), and treat its result as this one. Otherwise tell the
   owner the change merged but is not live, and the live site still shows the version before it. Give the note under
-  "When a part needs Paul" (the deploy failed). Stop.
+  "When a part needs the site's maintainer" (the deploy failed). Stop.
 
 ## 8. Check the live site
 
@@ -304,13 +304,14 @@ When the owner pressed Merge themselves, or asks "is it live?" about a merged pu
 2. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/checks.sh" pr <number>` (no `--wait`). Each `check <name>:` line that is not
    `completed success` was red, or not finished, when the change merged. Tell the owner which, in plain words: the
    change went in without that check passing. Unless it was the setup pull request, also run `protected.sh <number>`;
-   a `RESULT: protected` means it changed a file that needs Paul, so give the note.
+   a `RESULT: protected` means it changed a file that needs the site's maintainer, so give the note.
 3. Go on with step 7 for M, then steps 8 to 10.
 
-## When a part needs Paul
+## When a part needs the site's maintainer
 
-Say: "This part needs Paul, who looks after the site's setup. clearsite can't send him a request yet." Then give a
-short note the owner can copy to him:
+Say: "This part needs the person who looks after the site's setup." If that is the person you are working
+for, name the files or the stuck part and say they change it themselves, in a pull request of its own, then ask
+again; give no note. Otherwise give a short note the owner can copy to them:
 
 - what they asked for, in their words
 - what must change: the file, for a protected file, or what is stuck (the preview, the deploy, a repo setting)

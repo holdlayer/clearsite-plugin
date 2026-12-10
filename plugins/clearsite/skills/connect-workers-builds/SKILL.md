@@ -7,7 +7,8 @@ description: Connects the owner's site repo to Cloudflare Workers Builds in the 
 
 Connects the site's GitHub repo to Workers Builds, Cloudflare's own build service, in the owner's Cloudflare
 account. After it, every push to the base branch deploys the live site, and every other branch gets a preview link.
-The owner's own agent makes these changes in the owner's own account. clearsite never does.
+The agent running this skill makes these changes in the owner's own account: the owner's agent, or the agent of
+a person the owner gave access to by name. clearsite never does.
 
 Run in the site's checkout, from the repo root. Every Cloudflare call goes through the Cloudflare plugin's `execute`
 tool, one small call at a time, with `account_id` set once it is known. Every GitHub call is REST through `gh api`.
@@ -31,8 +32,8 @@ Read these, and stop at the first that fails:
   `wrangler.json`, or `wrangler.toml`. Read its `name` as `<worker>`. It needs `assets`, and no `main`. If not, say clearsite supports Astro sites served as static files by Cloudflare
   Workers today, and stop.
 - With the default Preview command, `npx wrangler preview`, the config needs a `"previews": {}` block (`[previews]` in
-  `wrangler.toml`), and must not set `workers_dev` to false. If either is wrong, say the wrangler config is a setup file only Paul changes, give the
-  owner a note for Paul, and stop.
+  `wrangler.toml`), and must not set `workers_dev` to false. If either is wrong, say the wrangler config is a setup file only the site's maintainer changes, give the
+  owner a note for the site's maintainer, and stop.
 
 Done when you have the repo id, owner id, owner login, repo name, base branch, root, and Worker name.
 
@@ -61,7 +62,7 @@ Any other error in either call: relay it and stop, because nothing is known abou
 
 - Connected: compare it with what step 5 would send. Report each field in plain words (repo, production branch,
   build and deploy commands, root, previews on, Preview command) and name any that differ. Change nothing. If one
-  differs, give the owner a note for Paul and stop. If all match, say it is already connected. Then check that the
+  differs, give the owner a note for the site's maintainer and stop. If all match, say it is already connected. Then check that the
   base branch's latest commit has a deploy check:
   `gh api --paginate "repos/<owner>/<repo>/commits/<base>/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "Workers Builds: <worker>")] | length'`.
   More than 0: go to step 7. 0: no push has deployed since it was connected, so set-up-changes cannot see a deploy
@@ -81,7 +82,7 @@ the numeric ids: names return 404.
   first) > "Cloudflare Workers and Pages" > Configure > Repository access. If it says "Only select repositories", add
   `<repo>` and Save. If the app is not listed, Cloudflare dashboard > Workers & Pages > Create application >
   "Continue with GitHub" installs it; stop at the repository list and come back.
-- `default_worker_name` differs from `<worker>`: say the build would fail, and stop with a note for Paul.
+- `default_worker_name` differs from `<worker>`: say the build would fail, and stop with a note for the site's maintainer.
 
 Pick the build token: `GET /accounts/<account>/builds/tokens`. One token: use its `build_token_uuid`. Several: list
 their names and ask the owner which one. None: say this account has no build token yet, and give the dashboard
@@ -144,8 +145,8 @@ connection.
    the push is refused (a branch protection rule, a ruleset, no push
    access, or `<base>` moved on), change nothing else and do not retry. Tell the owner the connection is done, but
    the first deploy has not started, and until it does, ship-a-change cannot put a change live. Say: "This part
-   needs Paul, who looks after the site's setup. clearsite can't send him a request yet." Give a short note the
-   owner can copy to him: Workers Builds is connected for `<owner>/<repo>`, and one push to `<base>` (an empty commit
+   needs the person who looks after the site's setup." If that is the person you are working for, say what is missing instead of a note.
+   Otherwise give a short note the owner can copy to them: Workers Builds is connected for `<owner>/<repo>`, and one push to `<base>` (an empty commit
    is enough) starts the first deploy; this session could not push, with the push's error in a few words. Go to
    step 7 without step 6.
 
@@ -166,8 +167,8 @@ On `RESULT: timed-out`, run it once more. Then
 - `RESULT: failed`, or `timed-out` twice: find the build in Cloudflare with
   `GET /accounts/<account>/builds/workers/<script_tag>/builds`, the one whose `build_trigger_metadata.commit_hash`
   is `<commit>` (its `build_trigger_source` reads `push_event`). With none, say Cloudflare started no build for the
-  push, with a note for Paul. Otherwise read `GET /accounts/<account>/builds/builds/<build_uuid>/logs`, and tell the
-  owner the error in plain words with a note for Paul.
+  push, with a note for the site's maintainer. Otherwise read `GET /accounts/<account>/builds/builds/<build_uuid>/logs`, and tell the
+  owner the error in plain words with a note for the site's maintainer.
 - `RESULT: error`: relay the line before it, and say the owner can ask again in a few minutes.
 - A curl error naming a blocked host: this session's network blocks it. Give the owner the domain to allow,
   `*.<subdomain>.workers.dev`, as set-up-changes says.
@@ -176,7 +177,7 @@ On `RESULT: timed-out`, run it once more. Then
 
 Send the owner: the live address, that every push to `<base>` now deploys it, that every other branch gets its own
 preview link, and that the next step is "set up my site for changes", whose pull request shows the first preview.
-When step 5.3's push was refused, say instead that the live site appears once Paul has pushed to `<base>`, and
+When step 5.3's push was refused, say instead that the live site appears once the site's maintainer has pushed to `<base>`, and
 that "set up my site for changes" works after that.
 
 ## Dashboard route

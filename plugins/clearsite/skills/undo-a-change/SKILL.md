@@ -11,8 +11,8 @@ owner to confirm before you open the pull request: the report names the change y
 
 The owner sees only plain words: what the site will look like after the undo. Never show them commands, commit IDs,
 branch names, or file paths. Links to the pull request, the preview, and the live site are fine, and the note for
-Paul may name a file. You never merge here, and you never edit the site to make an undo work: an undo that does not
-apply cleanly or fails a check goes to Paul.
+the site's maintainer may name a file. You never merge here, and you never edit the site to make an undo work: an undo that does not
+apply cleanly or fails a check goes to the site's maintainer.
 
 Run in the site's checkout, from the repo root. The scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts/`. Run each with
 `bash` in the foreground with a 10-minute timeout, never in the background. Every script ends with `RESULT: <word>`.
@@ -39,7 +39,7 @@ Run `echo "${CLAUDE_CODE_ENTRYPOINT:-none}"` on its own, and read its output bef
 
 - `RESULT: repo-skills`: the repo has its own workflow. If the `repo skills:` line lists an `undo` or `revert`
   skill, follow it instead and stop here. If it lists only others (make-change, change, ship), tell the owner their
-  repo has its own way to make changes but none to undo them, give the note under "When a part needs Paul", and stop.
+  repo has its own way to make changes but none to undo them, give the note under "When a part needs the site's maintainer", and stop.
 - `RESULT: unsupported`: relay the `stack:` line in plain words and stop.
 - `RESULT: not-github`: when `git remote -v` shows an SSH alias for GitHub (a host such as `github-work`), run the
   script again with `--repo <owner>/<name>`. Otherwise say an undo is a GitHub pull request, so the site's repo must
@@ -57,7 +57,7 @@ branch: `git fetch origin <base>`, then `git show origin/<base>:clearsite.json`.
 An undo must be able to ship, so check the same three lines as step 1 of the `ship-a-change` skill: `squash merge:`,
 `preview per change:`, and `deploy after merge:`. When one of them says the site cannot ship, as that step says,
 open nothing: name what is missing in plain words, say the site stays as it is, and give the note under "When a part
-needs Paul". If the owner said the site is broken, give the steps under "The live site is broken" too, since the
+needs the site's maintainer". If the owner said the site is broken, give the steps under "The live site is broken" too, since the
 dashboard rollback still works. Other lines do not stop an undo. Keep any `cannot reach host:` line for step 6.
 
 Done when you know `<base>`, the profile, and that the site can ship.
@@ -77,12 +77,12 @@ gh api "repos/<owner>/<repo>/pulls?state=closed&base=<base>&sort=updated&directi
   request: `git log --first-parent --format='%h %s' <its merge commit>..origin/<base>`, and for each commit listed,
   `gh api "repos/<owner>/<repo>/commits/<sha>/pulls" --jq 'length'`. A commit with `0` was put on the base branch
   directly, so it is newer than any change you could undo: name it by its commit message, say this skill cannot undo
-  it, and give the note under "When a part needs Paul" (with the steps under "The live site is broken" if it is).
+  it, and give the note under "When a part needs the site's maintainer" (with the steps under "The live site is broken" if it is).
 - A described change ("undo the new price"): match it by title, and by the files it changed
   (`gh api "repos/<owner>/<repo>/pulls/<number>/files" --jq '.[].filename'`) when the titles are not clear. Ask the
   owner, by title, only when more than one fits.
 - No line fits: the change did not ship as a pull request, so this skill cannot find it. Say so in plain words, and
-  give the note under "When a part needs Paul".
+  give the note under "When a part needs the site's maintainer".
 - Undoing an undo (a title that starts with `Revert `) brings the original change back. That is fine. Say so in the
   report.
 
@@ -92,12 +92,12 @@ Check the change before you touch anything:
    `gh api "repos/<owner>/<repo>/pulls?state=open&base=<base>" --jq '.[] | "\(.number) \(.head.ref) \(.title)"'`.
    One titled `Revert <title>` is this undo, opened earlier: say so, give its link, and go to step 6 for it.
 2. **A setup file:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/protected.sh" <number>`. On `RESULT: protected`, the
-   change touched a file that only Paul changes, so its undo would too. Open nothing: say so, and give the note under
-   "When a part needs Paul", naming the listed files.
+   change touched a file that only the site's maintainer changes, so its undo would too. Open nothing: say so, and give the note under
+   "When a part needs the site's maintainer", naming the listed files.
 3. **All of it is in one commit:** compare `gh api repos/<owner>/<repo>/pulls/<number> --jq '"\(.additions) \(.deletions)"'`
    with `git diff --numstat <M>^1 <M> | awk '{a+=$1; d+=$2} END {print a+0, d+0}'`. If they differ, the change
    was merged in pieces, so reverting the merge commit would undo only part of it. Open nothing, and give the note
-   under "When a part needs Paul".
+   under "When a part needs the site's maintainer".
 
 Done when you have the pull request's number, its title, and its merge commit M, and all three checks passed.
 
@@ -136,7 +136,7 @@ Done when the owner has answered for every rule, or the change did not touch the
 7. In `root`, run each of the profile's `commands`, in order. If one fails, the undo does not work on the site as it
    is now. Run `git revert --abort` and push nothing. If the same command fails on `origin/<base>` too, the undo did
    not cause it. Either way, tell the owner the undo could not pass the site's checks, and give the note under "When
-   a part needs Paul".
+   a part needs the site's maintainer".
 
 Done when every command passes.
 
@@ -147,7 +147,7 @@ Done when every command passes.
 3. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/protected.sh" <undo number>` must print `RESULT: clear`. If it prints
    `RESULT: protected`, close the undo pull request
    (`gh api -X PATCH repos/<owner>/<repo>/pulls/<undo number> -f state=closed`) and give the note under "When a part
-   needs Paul".
+   needs the site's maintainer".
 
 Done when the undo pull request is open, its latest commit is pushed, and `protected.sh` printed `clear`.
 
@@ -156,7 +156,7 @@ Done when the undo pull request is open, its latest commit is pushed, and `prote
 Follow the `make-a-change` skill, steps 5 to 7, for the undo pull request: wait for its preview, take and view every
 screenshot, then report. Where that skill says to fix the cause or go back to its step 3 (a failed CI check, or a
 screenshot that looks wrong), do not edit: tell the owner what is wrong in plain words, and give the note under "When
-a part needs Paul". Its retry of a failed preview build and its other steps apply as written.
+a part needs the site's maintainer". Its retry of a failed preview build and its other steps apply as written.
 
 One more check: take the same pages on the live site, the profile's `site`:
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/screenshots.sh" <site> /tmp/clearsite-shots/live-undo<undo number> <page>...`
@@ -193,8 +193,8 @@ Done when you reported, or told the owner what is stuck.
    - Undo the later changes too: one undo at a time, newest first. Start with the newest, as its own undo from step
      2. Once it has shipped, undo the next, and last the one they asked for. Only changes that came from a pull
      request can be undone this way.
-   - Ask Paul: give the note under "When a part needs Paul".
-   When a change in the way has no pull request, offer only the note to Paul.
+   - Ask the site's maintainer: give the note under "When a part needs the site's maintainer".
+   When a change in the way has no pull request, offer only the note to the site's maintainer.
 
 Wait for the owner's choice. Open nothing until they choose.
 
@@ -213,10 +213,11 @@ these steps first, in plain words:
 Say a rollback lasts only until the next change ships, so the undo below makes the fix stick. Then make the undo as
 usual, from step 1, for the change that broke the site (the last one, unless the owner says which).
 
-## When a part needs Paul
+## When a part needs the site's maintainer
 
-Say: "This part needs Paul, who looks after the site's setup. clearsite can't send him a request yet." Then give a
-short note the owner can copy to him:
+Say: "This part needs the person who looks after the site's setup." If that is the person you are working
+for, name the files or the stuck part and say they change it themselves, in a pull request of its own, then ask
+again; give no note. Otherwise give a short note the owner can copy to them:
 
 - what they asked for, in their words
 - what must change: the change to undo and why it cannot be undone here (a later change, a setup file, a failed

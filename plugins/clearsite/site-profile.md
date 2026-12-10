@@ -18,7 +18,7 @@ and their flags (`--worker`, `--check`, `--protected`) replace a field when give
 | `worker` | string | The Cloudflare Worker name. The preview build is the check run `Workers Builds: <worker>`. |
 | `pages` | list of strings | Paths to screenshot, each starting with `/`. Always includes `/`. |
 | `notes` | string | The file, relative to the repo root, that holds the owner's preferences and business rules. |
-| `protected` | list of strings | Paths, relative to the repo root, that changes must not touch. An entry ending in `/` covers everything below it. Any other entry is that one file. A renamed file counts under its old and new path. |
+| `protected` | list of strings | Paths, relative to the repo root, that changes must not touch. An entry ending in `/` covers everything below it. Any other entry is that one file. A renamed file counts under its old and new path. The skills never change these files; the site's maintainer does, the person who looks after the site's setup: the owner, or a person the owner gave access to. |
 
 Unknown fields are ignored. A field with the wrong type is an error the scripts name in one plain line.
 
